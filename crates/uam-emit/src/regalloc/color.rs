@@ -22,8 +22,7 @@ pub fn color(
 ) -> bool {
     let mut coloring = Coloring::new(prog, regs);
     coloring.prefer_registers();
-    let done = coloring.join_values(insns) && {
-        coloring.build_graph(insns);
+    let done = coloring.join_values(insns) && coloring.build_graph(insns) && {
         coloring.weigh();
         coloring.simplify() && coloring.select(stack_size)
     };
@@ -386,9 +385,13 @@ impl<'a> Coloring<'a> {
         self.prog[dst].comp_mask = self.prog[src].comp_mask;
     }
 
-    /// Connects the nodes that are live at the same time.
+    /// Connects the nodes that are live at the same time. Returns `false` if there are so many
+    /// that the graph would fill the memory.
     #[doc(alias = "buildRIG")]
-    fn build_graph(&mut self, insns: &[InsnId]) {
+    fn build_graph(&mut self, insns: &[InsnId]) -> bool {
+        /// The original needs more than four gigabytes for this many.
+        const MAX_EDGES: usize = 1 << 26;
+        let mut edges = 0;
         let mut values = Vec::new();
         for &insn in insns {
             let defs = self.prog[insn].def_values();
@@ -409,10 +412,15 @@ impl<'a> Coloring<'a> {
                     && self.nodes[node].live.overlaps(&self.nodes[current].live)
                 {
                     self.add_interference(current, node);
+                    edges += 1;
                 }
+            }
+            if edges > MAX_EDGES {
+                return false;
             }
             active.push(current);
         }
+        true
     }
 
     #[doc(alias = "addInterference")]
