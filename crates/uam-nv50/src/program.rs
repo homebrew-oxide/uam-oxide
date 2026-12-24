@@ -136,13 +136,13 @@ impl Program {
 
     /// The numbers of all registers.
     #[doc(alias = "allLValues")]
-    pub fn lvalues(&self) -> impl DoubleEndedIterator<Item = ValueId> + use<> {
+    pub fn lvalues(&self) -> impl DoubleEndedIterator<Item = ValueId> + ExactSizeIterator + use<> {
         (0..self.lvalues.len() as u32).map(ValueId::lvalue)
     }
 
     /// The numbers of all blocks, also of those that are not in the control flow graph.
     #[doc(alias = "allBBlocks")]
-    pub fn blocks(&self) -> impl DoubleEndedIterator<Item = BlockId> + use<> {
+    pub fn blocks(&self) -> impl DoubleEndedIterator<Item = BlockId> + ExactSizeIterator + use<> {
         (0..self.blocks.len() as u32).map(BlockId)
     }
 

@@ -387,6 +387,90 @@ impl Program {
             )
     }
 
+    /// Whether an instruction converts to or from a predicate, which the units for arithmetic do.
+    pub fn is_predicate_conversion(&self, insn: InsnId) -> bool {
+        self[insn].op == Op::Cvt
+            && (self.def_file(insn, 0) == DataFile::Predicate
+                || self.src_file(insn, 0) == DataFile::Predicate)
+    }
+
+    /// Whether the instruction runs in the units for arithmetic and logic.
+    #[doc(alias = "getDualIssueClass")]
+    fn is_alu(&self, insn: InsnId) -> bool {
+        match self[insn].op {
+            Op::Cvt => self.is_predicate_conversion(insn),
+            Op::Bra
+            | Op::Call
+            | Op::Ret
+            | Op::Cont
+            | Op::Break
+            | Op::Preret
+            | Op::Precont
+            | Op::Prebreak
+            | Op::Joinat
+            | Op::Join
+            | Op::Exit
+            | Op::Vfetch
+            | Op::Pfetch
+            | Op::Afetch
+            | Op::Export
+            | Op::Linterp
+            | Op::Pinterp
+            | Op::Load
+            | Op::Store
+            | Op::Atom
+            | Op::Tex
+            | Op::Txb
+            | Op::Txl
+            | Op::Txf
+            | Op::Txq
+            | Op::Txd
+            | Op::Txg
+            | Op::Txlq
+            | Op::Suldb
+            | Op::Suldp
+            | Op::Sustb
+            | Op::Sustp
+            | Op::Suredb
+            | Op::Suredp
+            | Op::Pixld
+            | Op::Abs
+            | Op::Neg
+            | Op::Sat
+            | Op::Ceil
+            | Op::Floor
+            | Op::Trunc
+            | Op::Rcp
+            | Op::Rsq
+            | Op::Lg2
+            | Op::Sin
+            | Op::Cos
+            | Op::Ex2
+            | Op::Sqrt
+            | Op::Discard
+            | Op::Membar
+            | Op::Emit
+            | Op::Restart
+            | Op::Texbar
+            | Op::Rdsv
+            | Op::Quadon
+            | Op::Quadpop
+            | Op::Bar
+            | Op::Cctl
+            | Op::Shfl => false,
+            _ => true,
+        }
+    }
+
+    /// Whether `b`, which follows `a`, can start in the same cycle.
+    #[doc(alias = "canDualIssue")]
+    pub fn can_dual_issue(&self, a: InsnId, b: InsnId) -> bool {
+        self.can_commute_def_def(a, b)
+            && self.can_commute_def_src(a, b)
+            && self.is_alu(a)
+            && !self.is_alu(b)
+    }
+
     /// The address of a system value. See [`SysVal::address`].
     pub fn sv_address(&self, file: DataFile, symbol: ValueId) -> Option<u32> {
         let (sv, index) = self[symbol].reg.sv();
