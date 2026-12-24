@@ -13,6 +13,7 @@ pub mod build;
 mod clone;
 mod constant;
 mod evaluate;
+mod inline;
 mod int64;
 mod intrinsic;
 mod ir;
@@ -25,6 +26,7 @@ pub mod visit;
 
 pub use clone::CloneMap;
 pub use constant::Constant;
+pub use inline::generate_inline;
 pub use int64::int64_function;
 pub use intrinsic::Intrinsic;
 pub use ir::*;
