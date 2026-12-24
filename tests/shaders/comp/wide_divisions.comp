@@ -1,0 +1,12 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { int64_t a[8]; uint64_t b[8]; float f[4]; int e[4]; };
+void main() {
+    a[0] = a[1] / a[2]; a[3] = a[4] % a[5];
+    b[0] = b[1] / b[2]; b[3] = b[4] % b[5];
+    a[6] = sign(a[7]) * a[7]; b[6] = min(b[7], b[1]) * b[2];
+    f[0] = ldexp(f[1], e[0]); f[2] = frexp(f[3], e[1]);
+    f[3] = float(a[1]) + float(b[1]) + float(double(a[2])) + float(double(b[2]));
+    a[5] = int64_t(f[0]) + int64_t(double(f[1])); b[5] = uint64_t(f[0]) + uint64_t(double(f[1]));
+}

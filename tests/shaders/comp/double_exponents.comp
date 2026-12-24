@@ -1,0 +1,9 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { double a[8]; dvec2 v; int e[8]; ivec2 w; };
+void main() {
+    a[0] = ldexp(a[1], e[0]);
+    a[2] = frexp(a[3], e[1]);
+    v = frexp(v, w);
+    v += ldexp(dvec2(a[4], a[5]), w);
+}
