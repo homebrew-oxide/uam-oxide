@@ -720,12 +720,16 @@ impl Ir {
         self.neighbor(self.nodes[list.0 as usize].prev)
     }
 
+    /// `None` at the end of the list, and for a node that is in no list.
     pub fn next(&self, node: NodeId) -> Option<NodeId> {
         self.neighbor(self.nodes[node.0 as usize].next)
+            .filter(|&next| next != node)
     }
 
+    /// `None` at the start of the list, and for a node that is in no list.
     pub fn prev(&self, node: NodeId) -> Option<NodeId> {
         self.neighbor(self.nodes[node.0 as usize].prev)
+            .filter(|&prev| prev != node)
     }
 
     pub fn is_empty(&self, list: List) -> bool {
@@ -867,6 +871,7 @@ mod tests {
         assert_eq!(ir.nodes(b), [three, two]);
         ir.append_list(a, b);
         ir.remove(one);
+        assert_eq!((ir.next(one), ir.prev(one)), (None, None));
         ir.push_tail(a, one);
         assert_eq!(ir.nodes(a), [three, two, one]);
         assert_eq!(ir.prev(three), None);

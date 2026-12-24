@@ -15,15 +15,18 @@ mod constant;
 mod intrinsic;
 mod ir;
 mod op;
+mod refcount;
 mod rvalue;
 mod shader;
 mod text;
+pub mod visit;
 
 pub use clone::CloneMap;
 pub use constant::Constant;
 pub use intrinsic::Intrinsic;
 pub use ir::*;
 pub use op::Op;
+pub use refcount::{Uses, VarUses};
 pub use rvalue::*;
 pub use shader::{Shader, StageInfo};
 pub use text::{read, write};
