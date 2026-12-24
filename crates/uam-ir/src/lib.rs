@@ -12,6 +12,7 @@
 pub mod build;
 mod clone;
 mod constant;
+mod evaluate;
 mod intrinsic;
 mod ir;
 mod op;
