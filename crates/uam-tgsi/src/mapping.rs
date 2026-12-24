@@ -114,7 +114,9 @@ impl Mapping {
     ) -> Self {
         let mut mapping = Self {
             input_registers: vec![NONE; varying_slot::MAX as usize],
-            output_registers: vec![NONE; 2 * frag_result::MAX as usize],
+            // Blending reads the output with location 0, which the shader may not have. The original
+            // then finds a 0 in a table that it has not filled.
+            output_registers: vec![0; 2 * frag_result::MAX as usize],
             ..Self::default()
         };
         for slot in slots(inputs_read, varying_slot::MAX) {

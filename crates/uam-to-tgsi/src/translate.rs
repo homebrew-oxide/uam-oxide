@@ -515,6 +515,10 @@ impl<'a> Translator<'a> {
             File::Undefined => self.builder.immediate_f32(&[0.0; 4]),
             File::Temporary => self.temporary(src.index).into(),
             File::Array => self.array(src.array_id, src.index)?.into(),
+            // Blending in a shader without outputs, where the original shifts by -1.
+            File::Output if self.outputs.is_empty() => {
+                SrcReg::new(TgsiFile::Null, 0).swizzle([0, 0, 1, 2])
+            }
             File::Output => {
                 let dst = self.output(src.index, src.array_id)?;
                 let first = dst.reg.write_mask.trailing_zeros() as u8;
