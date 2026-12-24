@@ -68,9 +68,24 @@ impl Builtins {
             function,
         };
         let found = maker.math(name) || maker.texture(name) || maker.memory(name);
-        found.then_some(function)
+        (found || UNAVAILABLE.contains(&name)).then_some(function)
     }
 }
+
+/// Functions of extensions that uam never has. They have no signatures here, the names are for the
+/// message about a call.
+const UNAVAILABLE: [&str; 10] = [
+    "__intrinsic_begin_invocation_interlock",
+    "__intrinsic_end_invocation_interlock",
+    "__intrinsic_shader_clock",
+    "beginInvocationInterlockARB",
+    "beginInvocationInterlockNV",
+    "clock2x32ARB",
+    "clockARB",
+    "endInvocationInterlockARB",
+    "endInvocationInterlockNV",
+    "textureSamplesIdenticalEXT",
+];
 
 /// Adds signatures to a function.
 struct Maker<'a> {
