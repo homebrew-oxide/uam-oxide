@@ -31,6 +31,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "uam-codegen"
+version = "0.1.0"
+dependencies = [
+ "uam-check",
+ "uam-nv50",
+ "uam-tgsi",
+ "uam-types",
+]
+
+[[package]]
 name = "uam-emit"
 version = "0.1.0"
 dependencies = [

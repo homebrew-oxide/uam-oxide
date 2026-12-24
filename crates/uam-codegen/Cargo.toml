@@ -1,0 +1,18 @@
+[package]
+name = "uam-codegen"
+description = "From TGSI to optimized machine IR for GM20B, a part of uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-nv50.workspace = true
+uam-tgsi.workspace = true
+uam-types.workspace = true
+
+[dev-dependencies]
+uam-check.workspace = true
+
+[lints]
+workspace = true
