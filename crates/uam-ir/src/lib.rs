@@ -29,5 +29,5 @@ pub use ir::*;
 pub use op::Op;
 pub use refcount::{Uses, VarUses};
 pub use rvalue::*;
-pub use shader::{Shader, StageInfo};
+pub use shader::{Block, BlockMember, Shader, StageInfo};
 pub use text::{read, write};

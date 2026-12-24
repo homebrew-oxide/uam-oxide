@@ -97,3 +97,27 @@ impl Shader {
         }
     }
 }
+
+/// A uniform block or a shader storage block behind the linker. An array of blocks has one of these
+/// for each element.
+#[doc(alias = "gl_uniform_block")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Block {
+    /// With the index if it is an element of an array, like `Lights[1]`.
+    pub name: String,
+    /// The members up to those that are no structures and no arrays of arrays. The location of a
+    /// variable in a block is an index into this.
+    pub members: Vec<BlockMember>,
+    pub binding: u32,
+    /// In bytes, a multiple of 16. An unsized array counts with one element.
+    pub size: u32,
+}
+
+#[doc(alias = "gl_uniform_buffer_variable")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockMember {
+    /// Like `Lights[1].color` for an instance of a block, else without the name of the block.
+    pub name: String,
+    /// In bytes from the start of the block.
+    pub offset: u32,
+}
