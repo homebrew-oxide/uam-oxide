@@ -1,0 +1,18 @@
+[package]
+name = "uam-to-tgsi"
+description = "Translation of linked GLSL shaders to TGSI for uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-ir.workspace = true
+uam-tgsi.workspace = true
+uam-types.workspace = true
+
+[dev-dependencies]
+uam-check.workspace = true
+
+[lints]
+workspace = true

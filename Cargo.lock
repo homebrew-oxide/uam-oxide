@@ -63,5 +63,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uam-to-tgsi"
+version = "0.1.0"
+dependencies = [
+ "uam-check",
+ "uam-ir",
+ "uam-tgsi",
+ "uam-types",
+]
+
+[[package]]
 name = "uam-types"
 version = "0.1.0"
