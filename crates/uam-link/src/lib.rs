@@ -132,6 +132,7 @@ fn link_steps(
     observe("link-ubo_reference", &program);
     if stage == Stage::Compute {
         program.shared_size = lower_shared_reference(&mut program.ir);
+        limits::check_shared_memory(program.shared_size, log);
     }
     limits::check_size(&program.ir, log);
     log.check()?;

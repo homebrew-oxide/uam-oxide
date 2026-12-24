@@ -11,8 +11,9 @@ use uam_types::context::stage::{
 };
 use uam_types::context::{
     MAX_COMBINED_IMAGE_UNIFORMS, MAX_COMBINED_SHADER_OUTPUT_RESOURCES,
-    MAX_COMBINED_SHADER_STORAGE_BLOCKS, MAX_COMBINED_UNIFORM_BLOCKS, MAX_SHADER_STORAGE_BLOCK_SIZE,
-    MAX_UNIFORM_BLOCK_SIZE, MAX_VERTEX_STREAMS,
+    MAX_COMBINED_SHADER_STORAGE_BLOCKS, MAX_COMBINED_UNIFORM_BLOCKS,
+    MAX_COMPUTE_SHARED_MEMORY_SIZE, MAX_SHADER_STORAGE_BLOCK_SIZE, MAX_UNIFORM_BLOCK_SIZE,
+    MAX_VERTEX_STREAMS,
 };
 use uam_types::{Stage, gl};
 
@@ -32,6 +33,14 @@ pub(crate) fn check_calls(ir: &Ir, log: &mut Log) {
     }
     if graph.inlined_size() > MAX_SIZE {
         log.error("the calls of functions make the shader too large\n");
+    }
+}
+
+pub(crate) fn check_shared_memory(size: u32, log: &mut Log) {
+    if size > MAX_COMPUTE_SHARED_MEMORY_SIZE {
+        log.error(&format!(
+            "Too much shared memory used ({size}/{MAX_COMPUTE_SHARED_MEMORY_SIZE})\n"
+        ));
     }
 }
 

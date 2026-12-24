@@ -1,0 +1,11 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Results { float result[]; };
+shared vec4 values[4096];
+shared float one_more;
+void main() {
+    values[gl_LocalInvocationIndex] = vec4(1.0);
+    one_more = 2.0;
+    barrier();
+    result[0] = values[0].x + one_more;
+}

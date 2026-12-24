@@ -262,6 +262,7 @@ errors/link_plain_uniform_kinds.frag 80e248186c93aa15
 errors/link_recursive_subroutine.frag 55bee984baf825d6
 errors/link_sampler_index_110.frag 39569a9034e8f697
 errors/link_sampler_index_es_100.frag f4b06a8b2a70a94a
+errors/link_shared_memory.comp 09ebe148c29f4c8f
 errors/link_subroutine_locations.frag 4e31c22b959975d3
 errors/link_too_many_attributes.vert 8dab89ec35417664
 errors/link_too_many_blocks.frag 33db1ebe09bf4d51
