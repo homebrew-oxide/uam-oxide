@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-//! Lowers the linked shaders of the original, translates them and compares each state and the
-//! TGSI. Needs the states behind each pass.
+//! Links the compiled shaders of the original, lowers and translates them and compares the TGSI and
+//! each state on the way that the original has written down.
 
 use std::fmt::Write;
 use std::process::ExitCode;
@@ -16,7 +16,7 @@ fn main() -> ExitCode {
 }
 
 fn check(dump: &Dump) -> Result<bool, String> {
-    if !dump.has("link-optimised") || !dump.has("linked-dead") {
+    if !dump.has("linked-dead") {
         return Ok(false);
     }
     let mut program = link(dump)?;
@@ -62,16 +62,16 @@ fn link(dump: &Dump) -> Result<Program, String> {
     uam_link::link(shader, &mut |_, _| {})
 }
 
-/// Compares the IR behind each pass that the original has written down.
 fn check_lower(dump: &Dump, program: &mut Program) -> Result<(), String> {
     let mut files = dump
         .files
         .iter()
         .skip_while(|file| file.name != "linked-dead")
         .skip(1);
+    let has_passes = dump.has("st-lower_noise");
     let mut result = Ok(());
     uam_to_tgsi::lower(program, &mut |pass, ir| {
-        if result.is_err() {
+        if result.is_err() || !has_passes && pass != "lowered" {
             return;
         }
         let file = files.next().filter(|file| {
