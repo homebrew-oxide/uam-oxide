@@ -10,10 +10,12 @@ mod extension;
 mod node;
 mod qualifier;
 mod state;
+mod symbols;
 mod text;
 
 pub use extension::{Extension, Extensions};
 pub use node::*;
 pub use qualifier::{Flags, Qualifier};
 pub use state::{State, version_string};
+pub use symbols::{BlockKind, SymbolTable};
 pub use text::{read, write};
