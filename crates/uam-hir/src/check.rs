@@ -3,53 +3,13 @@
 
 //! What can only be checked when the whole shader is there.
 
-use std::collections::HashMap;
-
 use uam_ast::{Extension, Loc};
 use uam_ir::visit::{At, Flow, Visitor, visit_list};
-use uam_ir::{Inst, Ir, NodeId, Op, Rvalue, SigId, VarId, VarMode};
+use uam_ir::{CallGraph, Inst, Ir, Op, Rvalue, VarId, VarMode};
 use uam_types::Stage;
 
 use crate::Hir;
 use crate::block::is_block_used;
-
-/// Which function calls which, in the order in which they appear.
-#[doc(alias = "has_recursion_visitor")]
-#[derive(Default)]
-struct CallGraph {
-    numbers: HashMap<SigId, usize>,
-    functions: Vec<SigId>,
-    calls: Vec<(usize, usize)>,
-    current: usize,
-}
-
-impl CallGraph {
-    fn number(&mut self, sig: SigId) -> usize {
-        *self.numbers.entry(sig).or_insert_with(|| {
-            self.functions.push(sig);
-            self.functions.len() - 1
-        })
-    }
-}
-
-impl Visitor for CallGraph {
-    fn enter_signature(&mut self, _: &Ir, sig: SigId) -> Flow {
-        self.current = self.number(sig);
-        Flow::Continue
-    }
-
-    fn enter(&mut self, ir: &Ir, node: NodeId) -> Flow {
-        if let Inst::Call(call) = &ir[node] {
-            let callee = self.number(call.callee);
-            self.calls.push((self.current, callee));
-        }
-        Flow::Continue
-    }
-
-    fn enter_value(&mut self, _: &Ir, _: &Rvalue, _: At) -> Flow {
-        Flow::Skip
-    }
-}
 
 #[doc(alias = "read_from_write_only_variable_visitor")]
 struct WriteOnlyRead(Option<VarId>);
@@ -97,37 +57,8 @@ impl Hir<'_> {
 
     #[doc(alias = "detect_recursion_unlinked")]
     pub(crate) fn check_recursion(&mut self) {
-        let mut graph = CallGraph::default();
-        visit_list(&mut graph, &self.ir, self.ir.body);
-        let count = graph.functions.len();
-        let mut callers = vec![Vec::new(); count];
-        let mut callees = vec![Vec::new(); count];
-        for (caller, callee) in graph.calls {
-            callees[caller].push(callee);
-            callers[callee].push(caller);
-        }
-        // What nobody calls and what calls nobody is in no circle. Without them the same is true
-        // for others.
-        let mut caller_count: Vec<_> = callers.iter().map(Vec::len).collect();
-        let mut callee_count: Vec<_> = callees.iter().map(Vec::len).collect();
-        let mut is_removed = vec![false; count];
-        let mut open: Vec<_> = (0..count).collect();
-        while let Some(function) = open.pop() {
-            if is_removed[function] || caller_count[function] != 0 && callee_count[function] != 0 {
-                continue;
-            }
-            is_removed[function] = true;
-            for &callee in &callees[function] {
-                caller_count[callee] -= 1;
-                open.push(callee);
-            }
-            for &caller in &callers[function] {
-                callee_count[caller] -= 1;
-                open.push(caller);
-            }
-        }
-        for (sig, _) in graph.functions.iter().zip(is_removed).filter(|f| !f.1) {
-            let prototype = self.prototype(*sig);
+        for sig in CallGraph::new(&self.ir).recursive() {
+            let prototype = self.ir.prototype(sig);
             self.error(
                 Loc::default(),
                 format_args!("function `{prototype}' has static recursion"),

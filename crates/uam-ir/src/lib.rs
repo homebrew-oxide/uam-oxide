@@ -10,6 +10,7 @@
 //! [`write`] and [`read`] give a shader a text form that keeps everything.
 
 pub mod build;
+mod calls;
 mod clone;
 mod constant;
 mod evaluate;
@@ -24,6 +25,7 @@ mod shader;
 mod text;
 pub mod visit;
 
+pub use calls::{CallGraph, prototype};
 pub use clone::CloneMap;
 pub use constant::Constant;
 pub use inline::generate_inline;

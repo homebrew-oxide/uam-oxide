@@ -7,6 +7,7 @@ use uam_ast::{Callee, Expr, ExprKind, Loc, Op as AstOp};
 use uam_ir::build::{Emitter, binop, unop};
 use uam_ir::{
     Assign, Call, Deref, FuncId, Inst, List, Op, Rvalue, SigId, VarId, VarMode, generate_inline,
+    prototype,
 };
 use uam_types::{Stage, Type};
 
@@ -16,18 +17,6 @@ use crate::expr::set_is_lhs;
 
 /// A call of a subroutine uniform: the variable, and the element if it is an array.
 type Subroutine = (VarId, Option<Rvalue>);
-
-/// What the name of a function looks like with its arguments.
-#[doc(alias = "prototype_string")]
-pub(crate) fn prototype(
-    result: Option<Type>,
-    name: &str,
-    types: impl Iterator<Item = Type>,
-) -> String {
-    let result = result.map_or(String::new(), |ty| format!("{} ", ty.name));
-    let types: Vec<_> = types.map(|ty| ty.name).collect();
-    format!("{result}{name}({})", types.join(", "))
-}
 
 fn is_atomic_function(name: &str) -> bool {
     matches!(
@@ -275,20 +264,11 @@ impl Hir<'_> {
         for function in [own, builtin].into_iter().flatten() {
             for sig in self.ir[function].signatures.clone() {
                 if self.is_available(sig) {
-                    let candidate = self.prototype(sig);
+                    let candidate = self.ir.prototype(sig);
                     self.error(loc, format_args!("   {candidate}"));
                 }
             }
         }
-    }
-
-    pub(crate) fn prototype(&self, sig: SigId) -> String {
-        let types = self.ir[sig].parameters.iter().map(|&p| self.ir[p].ty);
-        prototype(
-            Some(self.ir[sig].return_type),
-            self.ir.function_name(sig),
-            types,
-        )
     }
 
     /// Checks what the types of the arguments do not say.
