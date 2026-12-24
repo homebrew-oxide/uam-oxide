@@ -189,8 +189,13 @@ impl VisitorMut for ConstantPropagation {
             &mut Inst::If(ref mut condition, then, otherwise) => {
                 visit_value_mut(self, ir, condition, At::read(node));
                 self.replace(ir, condition, At::read(node));
-                let blocks =
-                    [then, otherwise].map(|list| self.visit_block(ir, list, self.known.clone()));
+                // An unrolled loop has many branches without instructions.
+                let blocks = [then, otherwise].map(|list| {
+                    if ir.is_empty(list) {
+                        return Writes::default();
+                    }
+                    self.visit_block(ir, list, self.known.clone())
+                });
                 if blocks.iter().any(|(_, killed_all)| *killed_all) {
                     self.known.clear();
                     self.killed_all = true;
