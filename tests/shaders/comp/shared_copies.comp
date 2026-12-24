@@ -1,0 +1,27 @@
+#version 460
+layout(local_size_x = 4) in;
+struct Part { vec3 x; ivec2 y[2]; bool z; };
+shared Part parts[3];
+shared mat3x2 m;
+shared vec4 v;
+shared double d[2];
+layout(std430, binding = 0) buffer Output { Part part; vec4 total; };
+void main() {
+    uint i = gl_LocalInvocationIndex;
+    parts[0].x = vec3(i);
+    parts[i].y[1] = ivec2(3, i);
+    parts[i].z = i == 2u;
+    barrier();
+    parts[1] = parts[0];
+    parts[2] = part;
+    part = parts[i];
+    m[i] = vec2(1.0, 2.0);
+    m[1][i & 1u] = 3.0;
+    v[i] = 4.0;
+    v.zx = vec2(5.0);
+    atomicAdd(parts[i].y[0].x, 7);
+    d[i & 1u] = double(i);
+    v = vec4(v.w, m[2].x, v[i], 1.0);
+    m = m * 2.0;
+    total = v + vec4(m[i], vec2(d[0], d[1]));
+}
