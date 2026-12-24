@@ -1,0 +1,13 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 32, local_size_y = 32) in;
+layout(std430, binding = 0) buffer B { double a[20]; dvec2 b[20]; int64_t c[20]; };
+#define EACH(X) X(0, 1, 2) X(1, 2, 3) X(2, 3, 4) X(3, 4, 5) X(4, 5, 6) X(5, 6, 7) X(6, 7, 8) X(7, 8, 9) X(8, 9, 10) X(9, 10, 11) X(10, 11, 12) X(11, 12, 13) X(12, 13, 14) X(13, 14, 15) X(14, 15, 16) X(15, 16, 17) X(16, 17, 18) X(17, 18, 19) X(18, 19, 0) X(19, 0, 1)
+#define LOAD(i, j, k) double a##i = a[i]; dvec2 b##i = b[i]; int64_t c##i = c[i];
+#define MIX(i, j, k) a##i = a##j * b##i.x + b##k.y; b##i = b##j.yx + a##k; c##i = c##j - max(c##i, c##k);
+#define STORE(i, j, k) a[i] = a##i; b[i] = b##i; c[i] = c##i;
+void main() {
+    EACH(LOAD)
+    EACH(MIX)
+    EACH(STORE)
+}

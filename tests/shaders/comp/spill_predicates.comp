@@ -1,0 +1,13 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { float a[60]; float b[60]; };
+#define EACH(X) X(0, 1, 2) X(1, 2, 3) X(2, 3, 4) X(3, 4, 5) X(4, 5, 6) X(5, 6, 7) X(6, 7, 8) X(7, 8, 9) X(8, 9, 10) X(9, 10, 11) X(10, 11, 12) X(11, 12, 13) X(12, 13, 14) X(13, 14, 15) X(14, 15, 16) X(15, 16, 17) X(16, 17, 18) X(17, 18, 19) X(18, 19, 0) X(19, 0, 1)
+#define LOAD(i, j, k) bool p##i = a[i] > a[i + 20];
+#define MIX(i, j, k) if (p##i) x += a[i] * x; else b[i] = x;
+#define STORE(i, j, k) if (p##i && p##k) b[i + 40] = x * a[j];
+void main() {
+    float x = 1.0;
+    EACH(LOAD)
+    EACH(MIX)
+    EACH(STORE)
+}

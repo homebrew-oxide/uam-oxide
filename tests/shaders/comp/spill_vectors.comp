@@ -1,0 +1,14 @@
+#version 460
+// 1024 threads have 64 registers each.
+layout(local_size_x = 32, local_size_y = 32) in;
+layout(std430, binding = 0) buffer B { vec4 a[20]; vec3 b[20]; vec2 c[20]; float d[20]; };
+layout(binding = 0) uniform sampler2D t;
+#define EACH(X) X(0, 1, 2) X(1, 2, 3) X(2, 3, 4) X(3, 4, 5) X(4, 5, 6) X(5, 6, 7) X(6, 7, 8) X(7, 8, 9) X(8, 9, 10) X(9, 10, 11) X(10, 11, 12) X(11, 12, 13) X(12, 13, 14) X(13, 14, 15) X(14, 15, 16) X(15, 16, 17) X(16, 17, 18) X(17, 18, 19) X(18, 19, 0) X(19, 0, 1)
+#define LOAD(i, j, k) vec4 a##i = a[i]; vec3 b##i = b[i]; vec2 c##i = c[i]; float d##i = d[i];
+#define MIX(i, j, k) a##i = a##j * b##i.xyzx + texture(t, c##k); b##i = b##j.zxy * d##i + a##k.wzy; c##i += a##j.xw * d##k; d##i -= c##j.y;
+#define STORE(i, j, k) a[i] = a##i; b[i] = b##i; c[i] = c##i; d[i] = d##i;
+void main() {
+    EACH(LOAD)
+    EACH(MIX)
+    EACH(STORE)
+}
