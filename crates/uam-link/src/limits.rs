@@ -4,7 +4,7 @@
 //! Checks that the program does not need more than there is.
 
 use uam_ir::visit::{At, Flow, Visitor, visit_list};
-use uam_ir::{Block, Inst, Ir, NodeId, Rvalue, StageInfo, VarMode};
+use uam_ir::{Block, CallGraph, Inst, Ir, NodeId, Rvalue, StageInfo, VarMode};
 use uam_types::context::stage::{
     MAX_COMBINED_UNIFORM_COMPONENTS, MAX_IMAGE_UNIFORMS, MAX_SHADER_STORAGE_BLOCKS,
     MAX_TEXTURE_IMAGE_UNITS, MAX_UNIFORM_BLOCKS, MAX_UNIFORM_COMPONENTS,
@@ -18,6 +18,22 @@ use uam_types::{Stage, gl};
 
 use crate::uniforms::Counts;
 use crate::{Log, Program, globals};
+
+/// Every call becomes a copy of its function, so functions that call others more than once can grow
+/// without end.
+#[doc(alias = "detect_recursion_linked")]
+pub(crate) fn check_calls(ir: &Ir, log: &mut Log) {
+    /// The optimizations need about half a gigabyte for this many instructions and values.
+    const MAX_SIZE: u64 = 1 << 21;
+    let graph = CallGraph::new(ir);
+    for sig in graph.recursive() {
+        let prototype = ir.prototype(sig);
+        log.error(&format!("function `{prototype}' has static recursion.\n"));
+    }
+    if graph.inlined_size() > MAX_SIZE {
+        log.error("the calls of functions make the shader too large\n");
+    }
+}
 
 pub(crate) fn check_resources(program: &Program, counts: &Counts, log: &mut Log) {
     let stage = program.stage.name();

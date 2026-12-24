@@ -80,8 +80,10 @@ name = "uam-link"
 version = "0.1.0"
 dependencies = [
  "uam-check",
+ "uam-hir",
  "uam-ir",
  "uam-opt",
+ "uam-parse",
  "uam-types",
 ]
 

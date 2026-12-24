@@ -84,6 +84,8 @@ fn link_steps(
         observe("link-discard_flow", &program);
     }
     keep_declared(&mut program);
+    limits::check_calls(&program.ir, log);
+    log.check()?;
     lower_clip_cull_distance(&mut program.ir);
     observe("link-clip_cull_distance", &program);
     tess_level::lower(&mut program.ir, stage);
