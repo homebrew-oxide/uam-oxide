@@ -7,8 +7,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+uam-ast.workspace = true
 uam-codegen.workspace = true
 uam-emit.workspace = true
+uam-hir.workspace = true
 uam-ir.workspace = true
 uam-link.workspace = true
 uam-nv50.workspace = true

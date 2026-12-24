@@ -40,7 +40,7 @@ fn link(text: &str) -> Program {
 #[test]
 fn division_by_a_double() {
     let mut program = link(DIVISION);
-    lower(&mut program.ir, Stage::Vertex, &mut |_, _| {});
+    lower(&mut program, &mut |_, _| {});
     let translation = translate(&program).unwrap();
     assert_eq!(translation.warnings, "");
     assert_eq!(translation.shader.params.vertex_locations[..3], [0, 1, -1]);
@@ -64,7 +64,7 @@ DCL TEMP[0..2], LOCAL
 /// The lowered shader and its only assignment.
 fn lowered() -> (Program, NodeId) {
     let mut program = link(DIVISION);
-    lower(&mut program.ir, Stage::Vertex, &mut |_, _| {});
+    lower(&mut program, &mut |_, _| {});
     let ir = &program.ir;
     let last = ir.iter(ir.body).find_map(|node| match ir[node] {
         Inst::Function(function) => ir.last(ir[ir[function].signatures[0]].body),

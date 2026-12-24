@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Zlib
 
-//! Compiles the result of the original front end and compares the files and messages.
+//! Compiles the syntax tree of the original and compares the files and messages.
 
 use std::process::ExitCode;
 
@@ -9,12 +9,11 @@ use uam_check::Dump;
 
 fn main() -> ExitCode {
     uam_check::main(|dump| {
-        if !dump.has("compiled") {
+        if !dump.has("ast") {
             return Ok(false);
         }
-        let shader =
-            uam_ir::read(&dump.text("compiled")?, dump.stage).map_err(|e| e.to_string())?;
-        check(dump, uam::generate(shader))?;
+        let state = uam_ast::read(&dump.text("ast")?).map_err(|e| e.to_string())?;
+        check(dump, uam::compile_tree(state))?;
         Ok(true)
     })
 }

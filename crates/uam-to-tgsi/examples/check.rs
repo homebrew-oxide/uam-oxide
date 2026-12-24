@@ -86,7 +86,7 @@ fn check_lower(dump: &Dump, program: &mut Program) -> Result<(), String> {
         .skip_while(|file| file.name != "linked-dead")
         .skip(1);
     let mut result = Ok(());
-    uam_to_tgsi::lower(&mut program.ir, program.stage, &mut |pass, ir| {
+    uam_to_tgsi::lower(program, &mut |pass, ir| {
         if result.is_err() {
             return;
         }

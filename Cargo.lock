@@ -6,9 +6,11 @@ version = 4
 name = "uam"
 version = "0.1.0"
 dependencies = [
+ "uam-ast",
  "uam-check",
  "uam-codegen",
  "uam-emit",
+ "uam-hir",
  "uam-ir",
  "uam-link",
  "uam-nv50",

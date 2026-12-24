@@ -5,15 +5,17 @@
 // Copyright © 2011 Bryan Cain
 
 use uam_ir::Ir;
+use uam_link::Program;
 use uam_opt::*;
-use uam_types::Stage;
 use uam_types::context::options::{EMIT_NO_INDIRECT_OUTPUT, MAX_IF_DEPTH};
 
 /// Replaces what TGSI does not have and optimizes the shader until nothing changes any more.
 ///
 /// `after` is called with the name of each pass, to look at the result.
 #[doc(alias = "st_link_shader")]
-pub fn lower(ir: &mut Ir, stage: Stage, after: &mut dyn FnMut(&str, &mut Ir)) {
+pub fn lower(program: &mut Program, after: &mut dyn FnMut(&str, &mut Ir)) {
+    let stage = program.stage;
+    let ir = &mut program.ir;
     if EMIT_NO_INDIRECT_OUTPUT[stage as usize] {
         lower_variable_index_to_cond_assign(ir);
     }
@@ -23,6 +25,7 @@ pub fn lower(ir: &mut Ir, stage: Stage, after: &mut dyn FnMut(&str, &mut Ir)) {
     after("lower_packing_builtins", ir);
     do_mat_op_to_vec(ir);
     after("do_mat_op_to_vec", ir);
+    lower_blend_equation_advanced(ir, program.blend_support);
     lower_instructions(ir, Lower::Missing);
     after("lower_instructions", ir);
     do_vec_index_to_cond_assign(ir);
