@@ -1,0 +1,18 @@
+[package]
+name = "uam-hir"
+description = "Turns the syntax tree of GLSL into the intermediate representation of uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-ast.workspace = true
+uam-ir.workspace = true
+uam-types.workspace = true
+
+[dev-dependencies]
+uam-check.workspace = true
+
+[lints]
+workspace = true
