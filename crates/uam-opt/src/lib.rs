@@ -9,7 +9,9 @@
 
 mod algebraic;
 mod array_splitting;
+mod blocks;
 mod branches;
+mod buffer_access;
 mod builtin_variables;
 mod common;
 mod const_arrays;
@@ -30,6 +32,7 @@ mod lower_jumps;
 mod minmax;
 mod rebalance;
 mod redundant_jumps;
+mod shared_memory;
 mod structure_splitting;
 mod swizzle;
 mod tree_grafting;
@@ -37,6 +40,7 @@ mod vector_insert;
 
 pub use algebraic::do_algebraic;
 pub use array_splitting::optimize_split_arrays;
+pub use blocks::lower_ubo_reference;
 pub use branches::{do_if_simplification, opt_conditional_discard, opt_flatten_nested_if_blocks};
 pub use builtin_variables::{optimize_dead_builtin_variables, optimize_shader};
 pub use common::{do_common_optimization, do_common_optimization_with};
@@ -56,6 +60,7 @@ pub use lower_jumps::do_lower_jumps;
 pub use minmax::do_minmax_prune;
 pub use rebalance::do_rebalance_tree;
 pub use redundant_jumps::optimize_redundant_jumps;
+pub use shared_memory::lower_shared_reference;
 pub use structure_splitting::do_structure_splitting;
 pub use swizzle::{do_vec_index_to_swizzle, optimize_swizzles};
 pub use tree_grafting::do_tree_grafting;
