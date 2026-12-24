@@ -446,18 +446,24 @@ impl Translator<'_> {
     }
 
     fn input(&self, src: &Src) -> Result<SrcReg, Error> {
-        let second = i32::from(src.double_reg2);
-        let index = src.index - second;
-        let (first, offset) = if src.array_id == 0 {
-            (index as u32, 0)
+        let registers = &self.mapping.input_registers;
+        let (register, offset) = if src.array_id == 0 {
+            // The index of the first register is the location. An operand can be the first one
+            // although it is marked as the second, then the original reads the register behind the
+            // input in front of it, or any if there is none.
+            let second = src.double_reg2.then(|| src.index - 1);
+            let first = second.and_then(|location| register(registers, location as u32, "").ok());
+            match first {
+                Some(first) => (first + 1, 0),
+                None => (register(registers, src.index as u32, "input")?, 0),
+            }
         } else {
             let first = array(&self.code.inputs, src.array_id).ok_or(Error::Invalid("input"))?;
-            (first, index + second - first as i32)
+            (
+                register(registers, first, "input")?,
+                src.index - first as i32,
+            )
         };
-        let mut register = register(&self.mapping.input_registers, first, "input")?;
-        if src.array_id == 0 {
-            register += second as usize;
-        }
         let input = self.inputs.get(register).filter(|i| !i.is_undef());
         let input = input.ok_or(Error::Invalid("input"))?;
         Ok(SrcReg {

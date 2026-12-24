@@ -8,7 +8,7 @@ use std::str::FromStr;
 
 use uam_check::Dump;
 use uam_ir::{Block, StageInfo};
-use uam_to_tgsi::{Linked, Slots};
+use uam_to_tgsi::{Error, Linked, Slots};
 use uam_types::{DepthLayout, Stage};
 
 fn main() -> ExitCode {
@@ -22,9 +22,29 @@ fn check(dump: &Dump) -> Result<bool, String> {
     let shader = uam_ir::read(&dump.text("lowered-outputs")?, dump.stage);
     let ir = shader.map_err(|e| e.to_string())?.ir;
     let (linked, slots) = linked(&dump.text("linked-data")?, dump.stage)?;
-    let translation = uam_to_tgsi::translate(&ir, dump.stage, &linked, slots);
-    let shader = translation.map_err(|e| e.to_string())?.shader;
-    dump.compare("out.tgsi", &shader.program.to_string())?;
+    let translation = match uam_to_tgsi::translate(&ir, dump.stage, &linked, slots) {
+        Err(Error::Unsupported(messages)) => {
+            // One message of the original goes to the standard output, which is not in the dump.
+            let printed = !dump.text("stderr")?.is_empty();
+            if printed {
+                dump.compare("stderr", &messages)?;
+            }
+            return Ok(printed);
+        }
+        translation => translation.map_err(|e| e.to_string())?,
+    };
+    if !dump.text("stderr")?.starts_with(&translation.warnings) {
+        dump.compare("stderr", &translation.warnings)?;
+    }
+    if !dump.has("tgsi-tokens") {
+        // The original crashed on the way.
+        return Ok(false);
+    }
+    let shader = translation.shader;
+    // The code generator of the original can crash before it writes this.
+    if dump.has("out.tgsi") {
+        dump.compare("out.tgsi", &shader.program.to_string())?;
+    }
     let mut words = String::new();
     for word in shader.program.encode() {
         let _ = writeln!(words, "{word:08x}");

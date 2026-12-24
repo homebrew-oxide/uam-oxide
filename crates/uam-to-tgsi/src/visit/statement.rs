@@ -263,13 +263,7 @@ impl Visitor<'_> {
         l.ty = ty.base;
         r.ty = ty.base;
         if let Some(Condition { src, inverted }) = condition {
-            let mut old = Src::from(l.clone());
-            if old.file == File::Output
-                && self.stage == Stage::Fragment
-                && matches!(old.index, frag_result::DEPTH | frag_result::STENCIL)
-            {
-                old.swizzle = Swizzle::X;
-            }
+            let old = Src::from(l.clone());
             let (yes, no) = if *inverted {
                 (old, r.clone())
             } else {

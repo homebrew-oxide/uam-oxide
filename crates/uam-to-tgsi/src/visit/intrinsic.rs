@@ -135,11 +135,16 @@ impl Visitor<'_> {
         let (instructions, rest) = self.memory_access(call, access, rest)?;
         let qualifier = rest.first().and_then(Rvalue::as_constant);
         let qualifier = qualifier.map(|c| c.u32(0) as u8 & 7);
+        let dst = self.code.instructions[instructions.end - 1].dst.clone();
         for inst in &mut self.code.instructions[instructions] {
             if inst.op == access.opcode() || matches!(access, Access::Atomic(_)) {
                 inst.resource = buffer.clone();
                 inst.access = qualifier.unwrap_or(0);
             }
+        }
+        if access == Access::Load && dst.ty == BaseType::Bool {
+            let zero = self.int(0)?;
+            self.emit(Opcode::Usne, dst.clone(), [dst.into(), zero])?;
         }
         Ok(())
     }
@@ -172,11 +177,7 @@ impl Visitor<'_> {
         match access {
             Access::Load => {
                 let start = self.code.instructions.len();
-                let last = self.emit(Opcode::Load, dst.clone(), [offset])?;
-                if dst.ty == BaseType::Bool {
-                    let zero = self.int(0)?;
-                    self.emit(Opcode::Usne, dst.clone(), [dst.into(), zero])?;
-                }
+                let last = self.emit(Opcode::Load, dst, [offset])?;
                 Ok((start..last + 1, args))
             }
             Access::Store => {

@@ -162,8 +162,6 @@ impl Visitor<'_> {
             Op::UnpackHalf2x16 => Opcode::Up2h,
             Op::InterpolateAtCentroid => Opcode::InterpCentroid,
             Op::InterpolateAtSample => Opcode::InterpSample,
-            Op::Ldexp if types[0].is_double() => Opcode::Dldexp,
-            Op::Ldexp => Opcode::Ldexp,
             Op::SubroutineToInt
             | Op::PackDouble2x32
             | Op::UnpackDouble2x32
@@ -243,11 +241,6 @@ impl Visitor<'_> {
                 self.emit(Opcode::U64sne, dst, [a, zero])?;
                 return Ok(result);
             }
-            Op::Noise => {
-                let half = self.float(0.5)?;
-                self.emit(Opcode::Mov, dst, [half])?;
-                return Ok(result);
-            }
             Op::Dot => match types[0].vector_elements {
                 2 => Opcode::Dp2,
                 3 => Opcode::Dp3,
@@ -312,6 +305,9 @@ impl Visitor<'_> {
             Op::I642i | Op::U642i | Op::U642u | Op::I642u => {
                 return self.low_words(expr.ty.base, a, count);
             }
+            // Nothing lowers it inside of a texture lookup. The original reads a register there that
+            // was never written.
+            Op::VectorExtract => return Ok(result),
             _ => return Err(Error::Invalid(expr.op.name())),
         };
         self.emit(op, dst, [a, b, c, d])?;

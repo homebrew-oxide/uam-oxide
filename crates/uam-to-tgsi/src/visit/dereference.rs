@@ -64,8 +64,10 @@ impl Visitor<'_> {
         };
         match var.data.mode {
             VarMode::Uniform => {
+                // A member of a block whose access was not lowered has no parameter. The original
+                // reads the first one then.
                 let index = self.code.params.uniforms.get(&id);
-                Ok(simple(File::Uniform, index.copied().unwrap_or(-1)))
+                Ok(simple(File::Uniform, index.copied().unwrap_or(0)))
             }
             VarMode::SystemValue => Ok(simple(File::SystemValue, var.data.location)),
             VarMode::ShaderIn => {
@@ -104,7 +106,10 @@ impl Visitor<'_> {
                     ..simple(src.file, src.index)
                 })
             }
-            _ => Err(Error::Invalid("variable")),
+            _ => Err(Error::Unsupported(format!(
+                "Failed to make storage for {}\n",
+                var.name()
+            ))),
         }
     }
 

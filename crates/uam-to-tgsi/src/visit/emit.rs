@@ -172,13 +172,7 @@ impl Visitor<'_> {
                 .any(|s| s.reladdr.is_some() && s.file.is_parameter())
         };
 
-        let output_type = || {
-            let decl = self.code.outputs.iter();
-            let mut decl = decl.filter(|d| d.array_id != 0 && d.array_id == dst.array_id);
-            decl.next().map_or(BaseType::Error, |d| d.base)
-        };
-        let dst_64bit = dst.ty.is_64bit()
-            || dst.file == File::Output && dst.ty == BaseType::Array && output_type().is_64bit();
+        let dst_64bit = dst.ty.is_64bit();
         let instruction = Instruction::new(op, dst, src, self.precise);
         if dst_64bit || instruction.src[0].ty.is_64bit() {
             self.emit_64bit(instruction, dst_64bit)
@@ -209,6 +203,7 @@ impl Visitor<'_> {
                 } else {
                     mask::XY
                 };
+                inst.dst.index = original.dst.index;
                 if i > 1 {
                     if let Some(address) = &address {
                         inst.src[0] = address.clone();
@@ -222,13 +217,7 @@ impl Visitor<'_> {
             }
             let splats = matches!(
                 original.op,
-                Opcode::F2d
-                    | Opcode::U2d
-                    | Opcode::I2d
-                    | Opcode::I2i64
-                    | Opcode::U2i64
-                    | Opcode::Dldexp
-                    | Opcode::Ldexp
+                Opcode::F2d | Opcode::U2d | Opcode::I2d | Opcode::I2i64 | Opcode::U2i64
             ) || original.op == Opcode::Ucmp && dst_64bit;
             for (src, original) in inst.src.iter_mut().zip(&original.src) {
                 let component = original.swizzle.get(i);
