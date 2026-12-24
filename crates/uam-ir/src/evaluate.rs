@@ -251,7 +251,8 @@ bits! {
 }
 
 /// Rust leaves open which NaN an operation gives, and it depends on the processor. These give the
-/// first operand that is NaN, like the original, or a positive one if there is none.
+/// first operand that is NaN, signaling ones before others, like the original, or a positive one
+/// if there is none.
 trait Real: Copy + Add<Output = Self> + Mul<Output = Self> {
     fn or_nan(self, x: Self, y: Self) -> Self;
 
@@ -271,7 +272,11 @@ macro_rules! real {
                 if !self.is_nan() {
                     return self;
                 }
-                let nan = [x, y].into_iter().find(|v| v.is_nan()).unwrap_or(Self::NAN);
+                let nans = || [x, y].into_iter().filter(|v| v.is_nan());
+                let nan = nans()
+                    .find(|v| v.to_bits() & $quiet == 0)
+                    .or_else(|| nans().next())
+                    .unwrap_or(Self::NAN);
                 Self::from_bits(nan.to_bits() | $quiet)
             }
         })*
@@ -467,6 +472,8 @@ fn unary(op: Op, base: BaseType, value: u64) -> Option<u64> {
         (Op::Rsq, Double) => (1.0 / d.sqrt()).or_nan(d, d).bits(),
         (Op::Sqrt, Float) => f.sqrt().or_nan(f, f).bits(),
         (Op::Sqrt, Double) => d.sqrt().or_nan(d, d).bits(),
+        // The logarithms give a NaN back as it is, even a signaling one.
+        (Op::Log | Op::Log2, Float) if f.is_nan() => f.bits(),
         (Op::Exp, Float) => f.exp().or_nan(f, f).bits(),
         (Op::Log, Float) => f.ln().or_nan(f, f).bits(),
         (Op::Exp2, Float) => f.exp2().or_nan(f, f).bits(),

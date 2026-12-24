@@ -1,0 +1,38 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Results { uint r[]; };
+layout(std430, binding = 1) buffer Doubles { uvec2 d[]; };
+
+const float P = uintBitsToFloat(0x7fc00001u);
+const float N = uintBitsToFloat(0xffc00002u);
+const float Q = uintBitsToFloat(0x7fc00003u);
+const float S = uintBitsToFloat(0x7f800004u);
+const double DP = packDouble2x32(uvec2(1u, 0x7ff80000u));
+const double DN = packDouble2x32(uvec2(2u, 0xfff80000u));
+
+void main() {
+    r[0] = floatBitsToUint(P + N);
+    r[1] = floatBitsToUint(N + P);
+    r[2] = floatBitsToUint(P - N);
+    r[3] = floatBitsToUint(P * N);
+    r[4] = floatBitsToUint(P / N);
+    r[5] = floatBitsToUint(N + S);
+    r[6] = floatBitsToUint(mod(P, N));
+    r[7] = floatBitsToUint(min(P, N));
+    r[8] = floatBitsToUint(max(N, 1.5));
+    r[9] = floatBitsToUint(fma(P, 2.0, N));
+    r[10] = floatBitsToUint(mix(P, N, Q));
+    r[11] = floatBitsToUint(mix(1.5, N, Q));
+    r[12] = floatBitsToUint(dot(vec2(P, 1.0), vec2(N, 1.0)));
+    r[13] = floatBitsToUint((mat2(P, 1.0, 1.0, 1.0) * mat2(N, 1.0, 1.0, 1.0))[0].x);
+    r[14] = floatBitsToUint(sqrt(-1.0));
+    r[15] = floatBitsToUint(inversesqrt(-1.0));
+    r[16] = floatBitsToUint(fract(N));
+    r[17] = floatBitsToUint(-N);
+    r[18] = floatBitsToUint(abs(N));
+    r[19] = floatBitsToUint(0.0 / 0.0);
+    d[0] = unpackDouble2x32(DP + DN);
+    d[1] = unpackDouble2x32(DN * DP);
+    d[2] = unpackDouble2x32(mix(DP, DN, 0.5lf));
+    d[3] = unpackDouble2x32(sqrt(-1.0lf));
+}
