@@ -1,0 +1,14 @@
+[package]
+name = "uam-nv50"
+description = "Machine IR of the GM20B code generator of uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-tgsi.workspace = true
+uam-types.workspace = true
+
+[lints]
+workspace = true
