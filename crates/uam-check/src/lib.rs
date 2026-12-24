@@ -84,6 +84,20 @@ impl Dump {
     pub fn compare(&self, name: &str, ours: &str) -> Result<(), String> {
         self.file(name).ok_or(format!("no {name}"))?.compare(ours)
     }
+
+    /// Like [`compare`](Self::compare), but without the attributes `ignored`, for those that the
+    /// original does not always set.
+    pub fn compare_without(&self, name: &str, ours: &str, ignored: &[&str]) -> Result<(), String> {
+        let file = self.file(name).ok_or(format!("no {name}"))?;
+        let clean = |text: &str| {
+            let words = text.split_inclusive(' ').filter(|word| {
+                let name = word.split_once('=').map(|(name, _)| name);
+                name.is_none_or(|name| !ignored.contains(&name))
+            });
+            words.collect::<String>()
+        };
+        file.compare_texts(&clean(&file.text()?), &clean(ours))
+    }
 }
 
 impl File {
@@ -110,7 +124,10 @@ impl File {
 
     /// Compares a text with this one and tells the first line that differs.
     pub fn compare(&self, ours: &str) -> Result<(), String> {
-        let theirs = self.text()?;
+        self.compare_texts(&self.text()?, ours)
+    }
+
+    fn compare_texts(&self, theirs: &str, ours: &str) -> Result<(), String> {
         if ours == theirs {
             return Ok(());
         }
@@ -140,7 +157,7 @@ impl File {
             "{} differs in line {}\n    original: {}\n    ours:     {}\n    diff {} {}",
             self.name,
             line + 1,
-            show(&theirs),
+            show(theirs),
             show(ours),
             self.path.display(),
             saved.display()
