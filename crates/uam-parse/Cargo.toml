@@ -1,0 +1,18 @@
+[package]
+name = "uam-parse"
+description = "GLSL preprocessor, lexer and parser for uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+build = "build/main.rs"
+
+[dependencies]
+uam-ast.workspace = true
+uam-types.workspace = true
+
+[dev-dependencies]
+uam-check.workspace = true
+
+[lints]
+workspace = true

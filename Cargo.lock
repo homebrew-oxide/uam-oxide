@@ -93,6 +93,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uam-parse"
+version = "0.1.0"
+dependencies = [
+ "uam-ast",
+ "uam-check",
+ "uam-types",
+]
+
+[[package]]
 name = "uam-tgsi"
 version = "0.1.0"
 dependencies = [
