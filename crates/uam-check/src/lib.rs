@@ -7,7 +7,6 @@
 //! file in front of it, runs, writes its result in the same form and compares it with the file
 //! behind it, so it can be checked while the parts around it do not exist yet.
 
-use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -25,7 +24,16 @@ const STACK: usize = 256 << 20;
 pub struct Dump {
     pub stage: Stage,
     pub dir: PathBuf,
-    files: BTreeMap<String, PathBuf>,
+    /// All files in the order in which they were written.
+    pub files: Vec<File>,
+}
+
+/// One state of the data, or a result of the original program.
+pub struct File {
+    /// The name without number and `.txt`: `source.glsl`, `ast`, `tgsi`, `out.dksh` and so on. The
+    /// states behind each pass have the name of the pass, so there can be several with one name.
+    pub name: String,
+    pub path: PathBuf,
 }
 
 impl Dump {
@@ -39,59 +47,84 @@ impl Dump {
             "comp" => Stage::Compute,
             _ => return None,
         };
-        let mut files = BTreeMap::new();
-        for entry in fs::read_dir(dir).ok()?.flatten() {
-            let file = entry.file_name().into_string().ok()?;
-            let name = file.strip_suffix(".txt").unwrap_or(&file);
-            let name = match name.split_once('-') {
-                Some((number, name)) if number.bytes().all(|b| b.is_ascii_digit()) => name,
-                _ => name,
-            };
-            files.insert(name.to_owned(), entry.path());
-        }
-        files.contains_key("source.glsl").then_some(Self {
+        let mut paths: Vec<_> = fs::read_dir(dir)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .collect();
+        // The numbers have the same length.
+        paths.sort();
+        let files = paths.into_iter().filter_map(File::new).collect();
+        let dump = Self {
             stage,
             dir: dir.to_owned(),
             files,
-        })
+        };
+        dump.has("source.glsl").then_some(dump)
+    }
+
+    fn file(&self, name: &str) -> Option<&File> {
+        self.files.iter().find(|file| file.name == name)
     }
 
     /// Whether the original came far enough to print this.
     pub fn has(&self, name: &str) -> bool {
-        self.files.contains_key(name)
+        self.file(name).is_some()
     }
 
-    /// The names of all files.
-    pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.files.keys().map(String::as_str)
-    }
-
-    /// The content of a file: `source.glsl`, `ast`, `tgsi`, `out.dksh` and so on.
     pub fn bytes(&self, name: &str) -> Result<Vec<u8>, String> {
-        let path = self.files.get(name).ok_or(format!("no {name}"))?;
-        fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+        self.file(name).ok_or(format!("no {name}"))?.bytes()
     }
 
     pub fn text(&self, name: &str) -> Result<String, String> {
-        String::from_utf8(self.bytes(name)?).map_err(|_| format!("{name} is not UTF-8"))
+        self.file(name).ok_or(format!("no {name}"))?.text()
     }
 
     /// Compares a text with the one of the original and tells the first line that differs.
     pub fn compare(&self, name: &str, ours: &str) -> Result<(), String> {
-        let theirs = self.text(name)?;
+        self.file(name).ok_or(format!("no {name}"))?.compare(ours)
+    }
+}
+
+impl File {
+    fn new(path: PathBuf) -> Option<Self> {
+        let file = path.file_name()?.to_str()?;
+        let name = file.strip_suffix(".txt").unwrap_or(file);
+        let name = match name.split_once('-') {
+            Some((number, name)) if number.bytes().all(|b| b.is_ascii_digit()) => name,
+            _ => name,
+        };
+        Some(Self {
+            name: name.to_owned(),
+            path,
+        })
+    }
+
+    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+        fs::read(&self.path).map_err(|e| format!("{}: {e}", self.path.display()))
+    }
+
+    pub fn text(&self) -> Result<String, String> {
+        String::from_utf8(self.bytes()?).map_err(|_| format!("{} is not UTF-8", self.name))
+    }
+
+    /// Compares a text with this one and tells the first line that differs.
+    pub fn compare(&self, ours: &str) -> Result<(), String> {
+        let theirs = self.text()?;
         if ours == theirs {
             return Ok(());
         }
         let out = env::temp_dir().join("uam-check");
-        let saved = out.join(format!(
-            "{}-{}-{name}.txt",
-            self.dir
-                .parent()
-                .and_then(Path::file_name)
-                .unwrap_or_default()
-                .display(),
-            self.dir.file_name().unwrap_or_default().display()
-        ));
+        let mut parts: Vec<_> = self
+            .path
+            .iter()
+            .rev()
+            .take(3)
+            .map(|part| part.display())
+            .collect();
+        parts.reverse();
+        let parts: Vec<_> = parts.iter().map(ToString::to_string).collect();
+        let saved = out.join(parts.join("-"));
         let _ = fs::create_dir_all(&out);
         let _ = fs::write(&saved, ours);
         let line = ours
@@ -104,11 +137,12 @@ impl Dump {
             line.trim_start().chars().take(300).collect::<String>()
         };
         Err(format!(
-            "{name} differs in line {}\n    original: {}\n    ours:     {}\n    diff {} {}",
+            "{} differs in line {}\n    original: {}\n    ours:     {}\n    diff {} {}",
+            self.name,
             line + 1,
             show(&theirs),
             show(ours),
-            self.files[name].display(),
+            self.path.display(),
             saved.display()
         ))
     }
