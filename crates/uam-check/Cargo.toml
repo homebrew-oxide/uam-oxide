@@ -1,0 +1,18 @@
+[package]
+name = "uam-check"
+description = "Compares the parts of uam-oxide with the original"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+uam-ast.workspace = true
+uam-ir.workspace = true
+uam-nv50.workspace = true
+uam-tgsi.workspace = true
+uam-types.workspace = true
+
+[lints]
+workspace = true
