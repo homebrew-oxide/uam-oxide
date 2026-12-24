@@ -1,0 +1,42 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { vec4 r[]; };
+const vec4 unpacked = vec4(unpackUnorm2x16(0x8000ffffu), unpackSnorm2x16(0x8000ffffu));
+const vec4 unpacked_unorm = unpackUnorm4x8(0x00ff8040u);
+const vec4 unpacked_snorm = unpackSnorm4x8(0x807f0140u);
+const vec4 unpacked_half = vec4(unpackHalf2x16(0x3c00c100u), unpackHalf2x16(0x00010400u));
+const vec2 unpacked_special = unpackHalf2x16(0x7bff8000u);
+const vec4 casts = vec4(uintBitsToFloat(0x40490fdbu), intBitsToFloat(-1082130432), float(16777217), float(true));
+const vec4 trigonometry = vec4(sin(1.0), cos(1.0), tan(1.0), asin(0.5));
+const vec4 trigonometry2 = vec4(acos(0.5), atan(0.5), atan(1.0, -2.0), radians(90.0));
+const vec4 hyperbolic = vec4(sinh(0.5), cosh(0.5), tanh(0.5), degrees(1.0));
+const vec4 inverse_hyperbolic = vec4(asinh(0.5), acosh(1.5), atanh(0.5), exp(1.0));
+const vec4 powers = vec4(pow(2.0, 0.5), log(3.0), log2(3.0), exp2(1.5));
+const vec4 roots = vec4(sqrt(2.0), inversesqrt(2.0), 1.0 / 3.0, -(2.5));
+const vec4 rounding = vec4(floor(-1.5), ceil(-1.5), trunc(-1.5), fract(-1.25));
+const vec4 rounding2 = vec4(round(2.5), roundEven(3.5), roundEven(-0.5), mod(-3.5, 2.0));
+const vec4 mixing = vec4(mix(1.0, 3.0, 0.25), mix(1.0, 3.0, true), step(0.5, 0.4), smoothstep(0.0, 1.0, 0.3));
+const vec4 geometric = vec4(length(vec3(1.0, 2.0, 3.0)), distance(vec2(1.0), vec2(3.0)), dot(vec4(1.0, 2.0, 3.0, 4.0), vec4(0.5)), dot(2.0, 3.0));
+const vec4 vectors = vec4(cross(vec3(1.0, 2.0, 3.0), vec3(3.0, 1.0, 2.0)), fma(2.0, 3.0, 4.0));
+const vec4 vectors2 = vec4(normalize(vec2(3.0, 4.0)), reflect(vec2(1.0, -1.0), vec2(0.0, 1.0)));
+const vec4 vectors3 = vec4(refract(vec2(0.6, -0.8), vec2(0.0, 1.0), 0.66), faceforward(vec2(1.0), vec2(0.0, 1.0), vec2(0.0, -1.0)));
+const vec4 ordering = vec4(min(1.0, 2.0), max(1.0, 2.0), clamp(5.0, 0.0, 1.0), sign(-2.0));
+const vec4 compare = vec4(1.0 < 2.0, 1.0 >= 2.0, 1.0 == 1.0, vec2(1.0) != vec2(1.0, 2.0));
+const vec4 scaled = vec4(ldexp(1.5, 4), ldexp(1.0, -140), isnan(0.0) ? 1.0 : 2.0, isinf(1.0 / 0.0) ? 1.0 : 2.0);
+const mat3 matrix = mat3(1.0, 2.0, 3.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0);
+const mat3 product = matrix * transpose(matrix) + matrix - mat3(2.0) / 3.0;
+const vec3 transformed = matrix * vec3(1.0, 2.0, 3.0);
+const vec3 transformed2 = vec3(1.0, 2.0, 3.0) * matrix;
+const float determinants = determinant(matrix) + determinant(mat2(matrix)) + determinant(mat4(2.0));
+const mat3 inverted = inverse(matrix);
+const mat2x3 outer = outerProduct(vec3(1.0, 2.0, 3.0), vec2(4.0, 5.0));
+const mat2 component = matrixCompMult(mat2(2.0), mat2(3.0));
+struct Pair { float a; vec2 b[2]; };
+const Pair pair = Pair(1.0, vec2[2](vec2(2.0), vec2(3.0, 4.0)));
+const bool same = pair == Pair(1.0, vec2[2](vec2(2.0), vec2(3.0, 4.0)));
+void main() {
+    r[0] = unpacked; r[1] = unpacked_unorm; r[2] = unpacked_snorm; r[3] = unpacked_half; r[4] = vec4(unpacked_special, casts.xy); r[5] = casts; r[6] = trigonometry; r[7] = trigonometry2; r[8] = hyperbolic; r[9] = inverse_hyperbolic;
+    r[10] = powers; r[11] = roots; r[12] = rounding; r[13] = rounding2; r[14] = mixing; r[15] = geometric; r[16] = vectors; r[17] = vectors2; r[18] = vectors3; r[19] = ordering; r[20] = compare; r[21] = scaled;
+    r[22] = vec4(product[0], transformed.x); r[23] = vec4(product[1], transformed.y); r[24] = vec4(product[2], transformed.z); r[25] = vec4(transformed2, determinants);
+    r[26] = vec4(inverted[0], inverted[1].x); r[27] = vec4(inverted[2], inverted[1].y); r[28] = vec4(outer[0], outer[1].z); r[29] = vec4(component); r[30] = vec4(pair.b[1], pair.a, same);
+}

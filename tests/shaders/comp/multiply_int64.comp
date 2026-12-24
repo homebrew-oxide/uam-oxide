@@ -1,0 +1,9 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : enable
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Data { int64_t a, b, c; uint64_t d, e; int64_t r[]; };
+void main() {
+    r[0] = a * b; r[1] = a * b + c; r[2] = int64_t(d * e); r[3] = a / b; r[4] = a % b; r[5] = int64_t(d / e); r[6] = int64_t(d % e);
+    r[7] = a & b; r[8] = a | c; r[9] = ~a ^ b; r[10] = -a; r[11] = abs(b); r[12] = sign(c); r[13] = min(a, b); r[14] = int64_t(max(d, e));
+    r[15] = a < b ? c : a; r[16] = int64_t(a >= b) + int64_t(d == e); r[17] = int64_t(double(a) * 0.5lf); r[18] = int64_t(float(e)) + int64_t(int(a));
+}

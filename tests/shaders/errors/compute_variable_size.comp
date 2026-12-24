@@ -1,0 +1,3 @@
+#version 460
+layout(local_size_variable) in;
+void main() {}

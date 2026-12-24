@@ -1,0 +1,12 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(location = 0) in vec4 input_variable;
+in vec4 input_plain;
+out vec4 output_plain;
+layout(location = 0) shared vec4 located;
+layout(location = 0) vec4 located2;
+layout(local_size_x = 2) in;
+layout(local_size_x = 100000) in;
+layout(local_size_x = 1024, local_size_y = 1024, local_size_z = 64) in;
+layout(local_size_x = 0) in;
+void main() {}

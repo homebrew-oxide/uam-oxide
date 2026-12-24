@@ -1,0 +1,16 @@
+#version 460
+layout(local_size_x = 1) in;
+shared int counter;
+layout(std430, binding = 0) buffer B { int data; uint udata; float fdata; };
+layout(binding = 0) uniform U { int uni; };
+void main() {
+    int local = 0;
+    atomicAdd(local, 1);
+    atomicAdd(uni, 1);
+    atomicAdd(fdata, 1.0);
+    atomicAdd(data, 1u);
+    atomicCompSwap(counter, 1);
+    atomicMax(udata + 1u, 1u);
+    imageAtomicAdd(data, ivec2(0), 1);
+    barrier(1);
+}

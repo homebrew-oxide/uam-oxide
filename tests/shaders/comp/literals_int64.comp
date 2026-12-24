@@ -1,0 +1,10 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : enable
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { int64_t data[]; };
+void main() {
+    data[0] = 9223372036854775808l;
+    data[1] = 0xffffffffffffffffl;
+    data[2] = 18446744073709551616l;
+    data[3] = -9223372036854775808l;
+}

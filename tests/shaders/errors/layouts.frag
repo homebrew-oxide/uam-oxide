@@ -1,0 +1,36 @@
+#version 460
+layout(location = 0) out vec4 color;
+layout(row_major) uniform float not_block;
+layout(binding = 0) uniform float bound_float;
+layout(binding = -1) uniform sampler2D negative;
+layout(binding = 100) uniform sampler2D far_sampler;
+layout(binding = 30) uniform sampler2D far_samplers[4];
+layout(binding = 100, rgba8) uniform image2D far_image;
+layout(binding = 100) uniform Far { float a; };
+layout(binding = 100) buffer FarBuffer { float b; };
+layout(binding = 1.5) uniform sampler2D fraction;
+layout(location = -1) in vec4 negative_location;
+layout(location = 100000) uniform vec4 far_location;
+layout(location = 1, index = 2) out vec4 wrong_index;
+layout(index = 1) out vec4 lonely_index;
+layout(component = 1) in float lonely_component;
+layout(location = 2, component = 3) in vec2 component_overflow;
+layout(location = 3, component = 1) in mat2 component_matrix;
+layout(location = 4, component = 1) flat in double component_double;
+layout(location = 4, component = 0) flat in dvec3 component_dvec3;
+layout(location = 4, component = 9) in float component_big;
+layout(origin_upper_left) in vec4 not_coordinate;
+layout(depth_less) out vec4 not_depth;
+layout(std140) uniform float std140_float;
+layout(offset = 4) uniform float with_offset;
+layout(align = 4) uniform float with_align;
+layout(rgba8) uniform sampler2D formatted_sampler;
+uniform image2D unformatted;
+layout(rgba8) uniform image2D read_and_write;
+layout(rgba8i) writeonly uniform image2D wrong_format;
+layout(r32f) uniform image2D fine_image;
+writeonly uniform image2D also_fine;
+layout(location = 5) uniform vec4 ok_location;
+layout(location = 6) vec4 not_interface;
+layout(location = 7) const float constant_location = 1.0;
+void main() { color = vec4(1.0); }

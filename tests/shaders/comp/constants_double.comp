@@ -1,0 +1,17 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : enable
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { dvec4 r[]; };
+const dvec4 a = dvec4(1.0lf / 3.0lf, sqrt(2.0lf), inversesqrt(2.0lf), floor(-1.5lf));
+const dvec4 b = dvec4(ceil(1.2lf), trunc(-1.7lf), fract(1.7lf), roundEven(2.5lf));
+const dvec4 c = dvec4(abs(-1.5lf), sign(-2.0lf), min(1.0lf, 2.0lf), max(1.0lf, 2.0lf));
+const dvec4 d = dvec4(dot(dvec3(1.0, 2.0, 3.0), dvec3(0.1lf)), length(dvec2(3.0, 4.0)), mix(1.0lf, 2.0lf, 0.25lf), clamp(3.0lf, 0.0lf, 1.0lf));
+const dvec4 e = dvec4(packDouble2x32(uvec2(0u, 0x3ff00000u)), ldexp(1.5lf, 3), ldexp(1.0lf, -1070), fma(1.0lf, 2.0lf, 3.0lf));
+const uvec2 f = unpackDouble2x32(1.5lf);
+const dmat2 g = dmat2(1.0, 2.0, 3.0, 4.0) * dmat2(0.5) + inverse(dmat2(1.0, 2.0, 3.0, 4.0));
+const dvec4 h = dvec4(double(3), double(4u), double(true), double(1.1));
+const dvec4 i = dvec4(1.0lf < 2.0lf, 1.0lf == 2.0lf, int(-2.7lf), float(0.1lf));
+const dvec4 j = dvec4(int64BitsToDouble(4607182418800017408l), uint64BitsToDouble(4611686018427387904ul), double(5l), double(6ul));
+const dvec4 k = dvec4(double(doubleBitsToInt64(2.0lf) / 1000l), double(doubleBitsToUint64(2.0lf) % 1000ul), double(-7l / 2l), double(abs(-9l)));
+const dvec4 l = dvec4(double(packInt2x32(ivec2(1, 2))), double(packUint2x32(uvec2(3u, 4u))), double(unpackInt2x32(-5l).y), double(unpackUint2x32(7ul).x));
+void main() { r[0] = a; r[1] = b; r[2] = c; r[3] = d; r[4] = e; r[5] = dvec4(f, f); r[6] = dvec4(g[0], g[1]); r[7] = h; r[8] = i; r[9] = j; r[10] = k; r[11] = l; }

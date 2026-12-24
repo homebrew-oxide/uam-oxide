@@ -1,0 +1,58 @@
+#version 460
+layout(location = 0) out vec4 color;
+layout(location = 0) in vec4 value;
+struct Pair { float a; int b; };
+uniform sampler2D tex;
+void nothing() {}
+void main() {
+    vec4 v = value; vec3 w = value.xyz; bool flag = true; int i = 1; uint u = 1u; float f = 1.0; mat4 m = mat4(1.0); mat3 n = mat3(1.0); mat2x3 p = mat2x3(1.0); double d = 1.0;
+    Pair one = Pair(1.0, 2), two = Pair(1.0, 2);
+    f = flag + f;
+    f = one + two;
+    v = v + w;
+    v = m * w;
+    w = v * n;
+    m = m * n;
+    m = m + n;
+    f = -flag;
+    f = +one;
+    i = f & i;
+    i = i | f;
+    ivec2 a = ivec2(1) & ivec3(1);
+    i = i & flag;
+    i = f % i;
+    i = i % f;
+    a = ivec2(1) % ivec3(1);
+    flag = v < v;
+    flag = flag > flag;
+    flag = one <= two;
+    i = f << i;
+    i = i << f;
+    i = i << a;
+    a = a >> ivec3(1);
+    i = ~f;
+    flag = nothing() == nothing();
+    flag = v == w;
+    flag = tex == tex;
+    flag = v && flag;
+    flag = flag || i;
+    flag = flag ^^ f;
+    flag = !i;
+    f = flag ? v : f;
+    f = i ? f : f;
+    flag = flag ? tex : tex;
+    i += f;
+    v *= n;
+    flag++;
+    --one;
+    f = undeclared;
+    f = one.c;
+    f = v.xyzwx;
+    f = v.xg;
+    f = f.q;
+    f = i.x.y;
+    color = v, v;
+    color = u + i;
+    color = u & i;
+    color = m[2.0];
+}

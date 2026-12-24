@@ -1,0 +1,42 @@
+#version 460
+layout(location = 0) out vec4 color;
+layout(location = 0) in vec4 value;
+layout(binding = 0) uniform U { vec4 uni; };
+layout(std430, binding = 0) buffer B { vec4 data; float tail[]; } buf;
+layout(std430, binding = 1) readonly buffer R { vec4 read; };
+layout(std430, binding = 2) writeonly buffer W { vec4 written; };
+layout(binding = 0) uniform sampler2D tex;
+const int constant = 4;
+uniform float later[];
+void main() {
+    vec4 v = value; int i = 0;
+    1 = i;
+    value = v;
+    uni = v;
+    constant = 5;
+    constant++;
+    read = v;
+    v = written;
+    v = written + v;
+    v.xx = vec2(1.0);
+    (v + v) = v;
+    v = vec3(1.0);
+    v = i;
+    i = 1.0;
+    tex = tex;
+    buf.tail = buf.tail;
+    int a[2] = int[3](1, 2, 3);
+    float b[] = float[](1.0, 2.0);
+    b = float[3](1.0, 2.0, 3.0);
+    gl_FragCoord = v;
+    gl_FrontFacing = true;
+    (i == 0 ? v : v) = v;
+    -i = 3;
+    ~i = 3;
+    (i & 1) = 2;
+    !(i == 1) = true;
+    (i == 1 && i == 2) = true;
+    radians(1.0) = 1.0;
+    vec4 uninitialized;
+    color = uninitialized;
+}
