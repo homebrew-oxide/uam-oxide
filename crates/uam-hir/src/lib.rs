@@ -7,7 +7,8 @@
 //! through subroutine uniforms behind that. [`compile`] does both.
 //!
 //! The functions call themselves for each level of the syntax tree. The parser limits the depth
-//! of the tree, and the thread needs a stack that is large enough for it.
+//! of the tree, for the deepest ones the thread needs a stack of 32 MiB, or 64 MiB in a debug
+//! build.
 
 mod block;
 mod builtin;

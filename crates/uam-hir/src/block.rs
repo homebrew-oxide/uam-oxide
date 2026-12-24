@@ -497,7 +497,7 @@ impl Hir<'_> {
         outer: &Members<'_>,
         next: &mut Next,
     ) {
-        let size = 4 * member.ty.component_slots();
+        let size = member.ty.component_slots().wrapping_mul(4);
         if qual.has(Flags::EXPLICIT_XFB_OFFSET) {
             if let Some(offset) = self.qualifier_constant(loc, "xfb_offset", qual.offset.as_deref())
             {
