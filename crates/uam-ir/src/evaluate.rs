@@ -8,6 +8,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::ops::{Add, Mul};
 
 use uam_types::{BaseType, Type};
 
@@ -68,6 +69,10 @@ impl Rvalue {
                         Cow::Borrowed(array) => array.array_element(index).map(Cow::Borrowed),
                         Cow::Owned(array) => array.array_element(index).cloned().map(Cow::Owned),
                     };
+                }
+                // The original leaves out 64-bit integers here.
+                if array.ty.is_integer_64() {
+                    return Some(Cow::Owned(Constant::zero(array.ty.base_type())));
                 }
                 let (ty, rows) = if array.ty.is_matrix() {
                     (array.ty.column_type(), array.ty.vector_elements as usize)
@@ -245,6 +250,36 @@ bits! {
     bool: |v| v.into()
 }
 
+/// Rust leaves open which NaN an operation gives, and it depends on the processor. These give the
+/// first operand that is NaN, like the original, or a positive one if there is none.
+trait Real: Copy + Add<Output = Self> + Mul<Output = Self> {
+    fn or_nan(self, x: Self, y: Self) -> Self;
+
+    fn plus(self, y: Self) -> Self {
+        (self + y).or_nan(self, y)
+    }
+
+    fn times(self, y: Self) -> Self {
+        (self * y).or_nan(self, y)
+    }
+}
+
+macro_rules! real {
+    ($($ty:ident: $quiet:expr),*) => {
+        $(impl Real for $ty {
+            fn or_nan(self, x: Self, y: Self) -> Self {
+                if !self.is_nan() {
+                    return self;
+                }
+                let nan = [x, y].into_iter().find(|v| v.is_nan()).unwrap_or(Self::NAN);
+                Self::from_bits(nan.to_bits() | $quiet)
+            }
+        })*
+    };
+}
+
+real!(f32: 1 << 22, f64: 1 << 51);
+
 /// `None` for operations whose result the original does not calculate.
 fn calculate(op: Op, ty: Type, args: &[Cow<Constant>]) -> Option<Constant> {
     let a = &*args[0];
@@ -266,11 +301,11 @@ fn calculate(op: Op, ty: Type, args: &[Cow<Constant>]) -> Option<Constant> {
             let components = 0..a.ty.components() as usize;
             values[0] = if base == BaseType::Double {
                 components
-                    .fold(0f64, |sum, i| sum + a.f64(i) * b.f64(i))
+                    .fold(0f64, |sum, i| sum.plus(a.f64(i).times(b.f64(i))))
                     .bits()
             } else {
                 components
-                    .fold(0f32, |sum, i| sum + a.f32(i) * b.f32(i))
+                    .fold(0f32, |sum, i| sum.plus(a.f32(i).times(b.f32(i))))
                     .bits()
             };
         }
@@ -320,19 +355,19 @@ fn calculate(op: Op, ty: Type, args: &[Cow<Constant>]) -> Option<Constant> {
                 let amount = if args[2].ty.is_scalar() { 0 } else { i };
                 if base == BaseType::Double {
                     let (x, y, a) = (a.f64(i), args[1].f64(i), args[2].f64(amount));
-                    (x * (1.0 - a) + y * a).bits()
+                    x.times((1.0 - a).or_nan(a, a)).plus(y.times(a)).bits()
                 } else {
                     let (x, y, a) = (a.f32(i), args[1].f32(i), args[2].f32(amount));
-                    (x * (1.0 - a) + y * a).bits()
+                    x.times((1.0 - a).or_nan(a, a)).plus(y.times(a)).bits()
                 }
             });
         }
         Op::Fma => {
             each(&mut values, a.ty, |i| {
                 if base == BaseType::Double {
-                    (a.f64(i) * args[1].f64(i) + args[2].f64(i)).bits()
+                    a.f64(i).times(args[1].f64(i)).plus(args[2].f64(i)).bits()
                 } else {
-                    (a.f32(i) * args[1].f32(i) + args[2].f32(i)).bits()
+                    a.f32(i).times(args[1].f32(i)).plus(args[2].f32(i)).bits()
                 }
             });
         }
@@ -426,26 +461,26 @@ fn unary(op: Op, base: BaseType, value: u64) -> Option<u64> {
         (Op::Sign, Int64) => i64.signum().bits(),
         (Op::Sign, Float) => (f32::from(f > 0.0) - f32::from(f < 0.0)).bits(),
         (Op::Sign, Double) => (f64::from(d > 0.0) - f64::from(d < 0.0)).bits(),
-        (Op::Rcp, Float) => (1.0 / f).bits(),
-        (Op::Rcp, Double) => (1.0 / d).bits(),
-        (Op::Rsq, Float) => (1.0 / f.sqrt()).bits(),
-        (Op::Rsq, Double) => (1.0 / d.sqrt()).bits(),
-        (Op::Sqrt, Float) => f.sqrt().bits(),
-        (Op::Sqrt, Double) => d.sqrt().bits(),
-        (Op::Exp, Float) => f.exp().bits(),
-        (Op::Log, Float) => f.ln().bits(),
-        (Op::Exp2, Float) => f.exp2().bits(),
-        (Op::Log2, Float) => f.log2().bits(),
-        (Op::Sin, Float) => f.sin().bits(),
-        (Op::Cos, Float) => f.cos().bits(),
+        (Op::Rcp, Float) => (1.0 / f).or_nan(f, f).bits(),
+        (Op::Rcp, Double) => (1.0 / d).or_nan(d, d).bits(),
+        (Op::Rsq, Float) => (1.0 / f.sqrt()).or_nan(f, f).bits(),
+        (Op::Rsq, Double) => (1.0 / d.sqrt()).or_nan(d, d).bits(),
+        (Op::Sqrt, Float) => f.sqrt().or_nan(f, f).bits(),
+        (Op::Sqrt, Double) => d.sqrt().or_nan(d, d).bits(),
+        (Op::Exp, Float) => f.exp().or_nan(f, f).bits(),
+        (Op::Log, Float) => f.ln().or_nan(f, f).bits(),
+        (Op::Exp2, Float) => f.exp2().or_nan(f, f).bits(),
+        (Op::Log2, Float) => f.log2().or_nan(f, f).bits(),
+        (Op::Sin, Float) => f.sin().or_nan(f, f).bits(),
+        (Op::Cos, Float) => f.cos().or_nan(f.abs(), f).bits(),
         (Op::Trunc, Float) => f.trunc().bits(),
         (Op::Trunc, Double) => d.trunc().bits(),
         (Op::Ceil, Float) => f.ceil().bits(),
         (Op::Ceil, Double) => d.ceil().bits(),
         (Op::Floor, Float) => f.floor().bits(),
         (Op::Floor, Double) => d.floor().bits(),
-        (Op::Fract, Float) => (f - f.floor()).bits(),
-        (Op::Fract, Double) => (d - d.floor()).bits(),
+        (Op::Fract, Float) => (f - f.floor()).or_nan(f, f).bits(),
+        (Op::Fract, Double) => (d - d.floor()).or_nan(d, d).bits(),
         (Op::RoundEven, Float) => f.round_ties_even().bits(),
         (Op::RoundEven, Double) => d.round_ties_even().bits(),
         (Op::Saturate, Float) => clamp(f, 0.0, 1.0).bits(),
@@ -536,14 +571,16 @@ macro_rules! numbers {
 
 fn binary(op: Op, base: BaseType, a: u64, b: u64) -> Option<u64> {
     Some(match op {
-        Op::Add => numbers!(base, a, b, |x, y| float x + y, integer x.wrapping_add(y)),
-        Op::Sub => numbers!(base, a, b, |x, y| float x - y, integer x.wrapping_sub(y)),
-        Op::Mul => numbers!(base, a, b, |x, y| float x * y, integer x.wrapping_mul(y)),
+        Op::Add => numbers!(base, a, b, |x, y| float x.plus(y), integer x.wrapping_add(y)),
+        Op::Sub => {
+            numbers!(base, a, b, |x, y| float (x - y).or_nan(x, y), integer x.wrapping_sub(y))
+        }
+        Op::Mul => numbers!(base, a, b, |x, y| float x.times(y), integer x.wrapping_mul(y)),
         Op::Div => numbers!(base, a, b, |x, y|
-            float x / y,
+            float (x / y).or_nan(x, y),
             integer if y == 0 { 0 } else { x.wrapping_div(y) }),
         Op::Mod => numbers!(base, a, b, |x, y|
-            float x - y * (x / y).floor(),
+            float (x - y * (x / y).floor()).or_nan(x, y),
             integer if y == 0 { 0 } else { x.wrapping_rem(y) }),
         // Not `min` and `max` of Rust, which treat NaN in another way.
         Op::Min => numbers!(base, a, b, |x, y| if x < y { x } else { y }),
@@ -570,9 +607,10 @@ fn binary(op: Op, base: BaseType, a: u64, b: u64) -> Option<u64> {
             BaseType::Int64 => (a as i64).wrapping_shr(b as u32).bits(),
             _ => a.wrapping_shr(b as u32),
         },
-        Op::Pow => f32::from_bits(a as u32)
-            .powf(f32::from_bits(b as u32))
-            .bits(),
+        Op::Pow => {
+            let (x, y) = (f32::from_bits(a as u32), f32::from_bits(b as u32));
+            x.powf(y).or_nan(y, x).bits()
+        }
         Op::Ldexp if base == BaseType::Double => ldexp(f64::from_bits(a), b as i32).bits(),
         Op::Ldexp => ldexp_f32(f32::from_bits(a as u32), b as i32).bits(),
         _ => return None,
@@ -591,11 +629,15 @@ fn multiply_matrix(a: &Constant, b: &Constant, values: &mut [u64; 16]) {
         for i in 0..n {
             values[i + n * j] = if a.ty.is_double() {
                 (0..m)
-                    .fold(0f64, |sum, k| sum + a.f64(i + n * k) * b.f64(k + m * j))
+                    .fold(0f64, |sum, k| {
+                        sum.plus(a.f64(i + n * k).times(b.f64(k + m * j)))
+                    })
                     .bits()
             } else {
                 (0..m)
-                    .fold(0f32, |sum, k| sum + a.f32(i + n * k) * b.f32(k + m * j))
+                    .fold(0f32, |sum, k| {
+                        sum.plus(a.f32(i + n * k).times(b.f32(k + m * j)))
+                    })
                     .bits()
             };
         }
@@ -771,6 +813,18 @@ mod tests {
         );
         assert_eq!(value(bitfield_extract(0x80, 4, 4)).i32(0), -8);
         assert!(imul_high(1, 1).evaluate(&Ir::default()).is_none());
+    }
+
+    #[test]
+    fn the_first_nan_stays() {
+        let [a, b] = [0x7fc0_0001, 0xffc0_0002].map(f32::from_bits);
+        assert_eq!(value(add(a, b)).f32(0).to_bits(), 0x7fc0_0001);
+        assert_eq!(value(add(b, a)).f32(0).to_bits(), 0xffc0_0002);
+        assert_eq!(
+            value(mul(0f32, f32::INFINITY)).f32(0).to_bits(),
+            0x7fc0_0000
+        );
+        assert_eq!(value(sqrt(-1f32)).f32(0).to_bits(), 0x7fc0_0000);
     }
 
     #[test]

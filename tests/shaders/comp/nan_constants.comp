@@ -1,0 +1,19 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Output { uint bits[]; };
+int count = 0;
+void put(float x) { bits[count++] = floatBitsToUint(x); }
+void put(vec2 x) { put(x.x); put(x.y); }
+
+void main() {
+    // Two that can be told apart, both are known only after the first optimizations.
+    float a = uintBitsToFloat(0x7fc00001u), b = uintBitsToFloat(0xffc00002u);
+    float n = 3.0, z = 0.0, i = n / z;
+    put(a + b); put(b + a); put(a - b); put(b * a); put(a / b); put(b / n); put(n - b);
+    put(mod(a, b)); put(mod(n, b)); put(fract(b)); put(floor(b)); put(-a); put(abs(b));
+    put(fma(a, n, b)); put(fma(n, n, b)); put(mix(n, b, a)); put(mix(a, n, b));
+    put(i - i); put(z * i); put(z / z); put(mod(i, n));
+    put(sqrt(b)); put(sqrt(-n)); put(inversesqrt(-n)); put(sin(b)); put(cos(b)); put(exp(b)); put(log(-n)); put(pow(b, a)); put(pow(-n, 0.5));
+    put(min(a, n)); put(max(n, b)); put(clamp(b, z, n)); put(sign(b)); put(dot(vec3(a, n, b), vec3(n, b, z)));
+    put(vec2(a, n) * mat2(b, n, z, a)); put(mat2(n, a, b, n) * vec2(z, b)); put(vec2(a, b) + vec2(b, a));
+}
