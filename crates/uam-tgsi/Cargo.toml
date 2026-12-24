@@ -1,0 +1,13 @@
+[package]
+name = "uam-tgsi"
+description = "TGSI, the shader representation between the GLSL frontend and the code generator of uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-types.workspace = true
+
+[lints]
+workspace = true
