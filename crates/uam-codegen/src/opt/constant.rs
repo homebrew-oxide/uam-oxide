@@ -59,6 +59,9 @@ pub(super) fn fold(prog: &mut Program) {
     }
 }
 
+/// The bit that a calculation sets in a NaN that it passes on.
+const QUIET: u32 = 1 << 22;
+
 fn bits(value: f32) -> u64 {
     value.to_bits().into()
 }
@@ -295,6 +298,8 @@ impl Folder<'_> {
                 (a.u32().wrapping_shl(offset) & mask | c.u32() & !mask).into()
             }
             Op::Mad | Op::Fma => match ty {
+                // If the product is NaN too, the original takes the addend.
+                F32 if c.f32().is_nan() => (c.u32() | QUIET).into(),
                 F32 => bits(a.f32() * b.f32() * power(insn.post_factor) + c.f32()),
                 F64 => (a.f64() * b.f64() + c.f64()).to_bits(),
                 S32 | U32 => {
