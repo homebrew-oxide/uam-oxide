@@ -8,6 +8,8 @@ repository.workspace = true
 
 [dependencies]
 uam-ir.workspace = true
+uam-link.workspace = true
+uam-opt.workspace = true
 uam-tgsi.workspace = true
 uam-types.workspace = true
 

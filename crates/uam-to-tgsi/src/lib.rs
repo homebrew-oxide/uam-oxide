@@ -6,54 +6,29 @@
 
 //! Translates the GLSL IR of a linked shader to TGSI.
 //!
-//! [`translate`] walks over the IR and makes a list of instructions with registers of its own,
+//! [`lower`] takes the IR of the linker apart until only operations are left that TGSI has.
+//! [`translate`] walks over the result and makes a list of instructions with registers of its own,
 //! makes the list shorter and builds the [`Shader`] from it.
 
 #![forbid(unsafe_code)]
 
 mod inst;
 mod limits;
+mod lower;
 mod params;
 mod passes;
 mod reg;
-mod slots;
+mod shrink;
 mod translate;
 mod visit;
 
 use std::fmt;
 
-use uam_ir::{Block, Inst, Ir, StageInfo};
+use uam_ir::{Inst, Ir};
+use uam_link::Program;
 use uam_tgsi::Shader;
-use uam_types::{DepthLayout, Stage};
 
-pub use slots::Slots;
-
-/// What the linker found out about a shader.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Linked {
-    /// The first sampler or image of each uniform, by the location of the uniform.
-    #[doc(alias = "gl_opaque_uniform_index")]
-    pub opaque_index: Vec<u32>,
-    /// The binding of each sampler.
-    #[doc(alias = "SamplerUnits")]
-    pub sampler_units: [u8; 32],
-    /// The binding of each image.
-    #[doc(alias = "ImageUnits")]
-    pub image_units: Vec<u8>,
-    pub uniform_blocks: Vec<Block>,
-    pub storage_blocks: Vec<Block>,
-    #[doc(alias = "clip_distance_array_size")]
-    pub clip_distances: u32,
-    #[doc(alias = "cull_distance_array_size")]
-    pub cull_distances: u32,
-    pub layer_viewport_relative: bool,
-    pub early_fragment_tests: bool,
-    pub depth_layout: DepthLayout,
-    /// With the values that the linker chose for what the shader does not say.
-    pub info: StageInfo,
-    /// The size of the shared variables of a compute shader in bytes.
-    pub shared_size: u32,
-}
+pub use lower::lower;
 
 #[derive(Clone, Debug)]
 pub struct Translation {
@@ -89,23 +64,18 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Translates a shader whose IR has been lowered. `slots` has to describe the same IR.
+/// Translates a shader that [`lower`] has prepared.
 #[doc(alias = "get_mesa_program_tgsi")]
 #[doc(alias = "st_translate_program")]
-pub fn translate(
-    ir: &Ir,
-    stage: Stage,
-    linked: &Linked,
-    slots: Slots,
-) -> Result<Translation, Error> {
-    let params = params::Parameters::new(ir)?;
-    let mut code = visit::visit(ir, stage, linked, params)?;
-    code.copy_propagate(stage);
+pub fn translate(linked: &Program) -> Result<Translation, Error> {
+    let params = params::Parameters::new(&linked.ir)?;
+    let mut code = visit::visit(linked, params)?;
+    code.copy_propagate(linked.stage);
     while code.eliminate_dead_code() > 0 {}
     code.renumber_registers();
 
     let mut messages = String::new();
-    let coord = frag_coord(ir);
+    let coord = frag_coord(&linked.ir);
     if coord.is_some_and(|(origin_upper_left, _)| origin_upper_left) {
         messages += "warning: origin_upper_left has no effect\n";
     }
@@ -113,7 +83,7 @@ pub fn translate(
         messages += "error: pixel_center_integer is not supported\n";
         return Err(Error::Unsupported(messages));
     }
-    let shader = translate::translate(&mut code, stage, linked, slots)?;
+    let shader = translate::translate(&mut code, linked)?;
     if !code.params.driver_uniforms.is_empty() {
         for uniform in &code.params.driver_uniforms {
             messages += &format!(

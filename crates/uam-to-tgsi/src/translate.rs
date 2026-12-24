@@ -8,6 +8,7 @@
 //! Builds the program from the list of instructions.
 
 use uam_ir::StageInfo;
+use uam_link::{Program, Slots};
 use uam_tgsi::{
     Builder, DstReg, File as TgsiFile, Image, ImmediateType, Input, Interp, Interpolate, Mapping,
     Memory, MemoryType, Opcode, Output, Params, Property, SamplerView, Semantic, Shader, SrcReg,
@@ -20,7 +21,7 @@ use crate::inst::{Instruction, has_resource};
 use crate::params::ParameterKind;
 use crate::reg::{Dst, File, Src};
 use crate::visit::{Code, InOut};
-use crate::{Error, Linked, Slots};
+use crate::{Error, shrink};
 
 const GL_LINES: i32 = 0x1;
 const GL_CCW: i32 = 0x901;
@@ -33,14 +34,11 @@ const MAX_TEMPORARIES: usize = 1 << 15;
 
 const RESOURCE_ADDRESS: usize = 2;
 
-pub fn translate(
-    code: &mut Code,
-    stage: Stage,
-    linked: &Linked,
-    mut slots: Slots,
-) -> Result<Shader, Error> {
-    slots.shrink_inputs(&mut code.inputs);
-    slots.shrink_outputs(&mut code.outputs);
+pub fn translate(code: &mut Code, linked: &Program) -> Result<Shader, Error> {
+    let stage = linked.stage;
+    let mut slots = Slots::of_shader(&linked.ir, stage);
+    shrink::inputs(&mut slots, &mut code.inputs);
+    shrink::outputs(&mut slots, &mut code.outputs);
     let mapping = match stage {
         Stage::Vertex => Mapping::vertex(
             slots.inputs_read,
@@ -161,7 +159,7 @@ impl Resources {
 struct Translator<'a> {
     builder: Builder,
     stage: Stage,
-    linked: &'a Linked,
+    linked: &'a Program,
     code: &'a Code,
     mapping: &'a Mapping,
     /// By register. The ones that the program does not have are undefined.
@@ -176,7 +174,7 @@ struct Translator<'a> {
     arrays: Vec<DstReg>,
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     fn properties(&mut self, outputs_written: u64) {
         let linked = self.linked;
         let mut set = |name, value| self.builder.property(name, value);
@@ -191,11 +189,17 @@ impl Translator<'_> {
                 set(Property::FsDepthLayout, linked.depth_layout as u32);
             }
         } else {
-            if linked.clip_distances != 0 {
-                set(Property::NumClipdistEnabled, linked.clip_distances);
+            if linked.clip_distance_array_size != 0 {
+                set(
+                    Property::NumClipdistEnabled,
+                    linked.clip_distance_array_size,
+                );
             }
-            if linked.cull_distances != 0 {
-                set(Property::NumCulldistEnabled, linked.cull_distances);
+            if linked.cull_distance_array_size != 0 {
+                set(
+                    Property::NumCulldistEnabled,
+                    linked.cull_distance_array_size,
+                );
             }
         }
         if linked.layer_viewport_relative {
@@ -388,7 +392,7 @@ impl Translator<'_> {
     }
 
     fn declare_resources(&mut self) {
-        let images = &self.linked.image_units;
+        let images = self.image_units();
         let resources = Resources::new(&self.code.instructions, images.len());
         for (view, &unit) in resources.samplers.iter().zip(&self.linked.sampler_units) {
             if let Some(view) = *view {
@@ -555,6 +559,12 @@ impl Translator<'_> {
         Ok(register)
     }
 
+    /// The binding of each image.
+    fn image_units(&self) -> &'a [u8] {
+        let linked = self.linked;
+        &linked.image_units[..linked.num_images as usize]
+    }
+
     /// The register of a sampler, image or buffer, or the one with the handle.
     fn resource(&mut self, resource: &Src) -> Result<SrcReg, Error> {
         let index = resource.index as usize;
@@ -568,7 +578,7 @@ impl Translator<'_> {
                 SrcReg::new(TgsiFile::Sampler, unit)
             }
             File::Image => {
-                let unit = unit(&self.linked.image_units, "image")?;
+                let unit = unit(self.image_units(), "image")?;
                 SrcReg::new(TgsiFile::Image, unit)
             }
             File::Buffer => SrcReg::new(TgsiFile::Buffer, resource.index),

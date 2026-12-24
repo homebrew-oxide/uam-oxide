@@ -12,6 +12,7 @@ repository = "https://github.com/homebrew-oxide/uam-oxide"
 uam-ast = { path = "crates/uam-ast" }
 uam-check = { path = "crates/uam-check" }
 uam-ir = { path = "crates/uam-ir" }
+uam-link = { path = "crates/uam-link" }
 uam-nv50 = { path = "crates/uam-nv50" }
 uam-opt = { path = "crates/uam-opt" }
 uam-tgsi = { path = "crates/uam-tgsi" }

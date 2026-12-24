@@ -2,36 +2,19 @@
 // Copyright © 2010 Intel Corporation
 // Copyright © 2011 Bryan Cain
 
+use uam_link::Slots;
 use uam_types::slots::varying_slot::PATCH0;
 
 use crate::visit::InOut;
 
-/// The inputs and outputs that a shader accesses, one bit for each number of
-/// [`uam_types::slots`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Slots {
-    pub inputs_read: u64,
-    /// The inputs of a vertex shader that take two registers.
-    #[doc(alias = "DualSlotInputs")]
-    pub dual_slot_inputs: u64,
-    pub outputs_written: u64,
-    /// The second colors for blending.
-    pub secondary_outputs_written: u64,
-    pub patch_inputs_read: u32,
-    pub patch_outputs_written: u32,
-    pub system_values_read: u64,
+pub fn inputs(slots: &mut Slots, inputs: &mut [InOut]) {
+    let (used, patches) = (&mut slots.inputs_read, &mut slots.patch_inputs_read);
+    shrink(inputs, used, slots.dual_slot_inputs, patches);
 }
 
-impl Slots {
-    pub fn shrink_inputs(&mut self, inputs: &mut [InOut]) {
-        let (used, patches) = (&mut self.inputs_read, &mut self.patch_inputs_read);
-        shrink(inputs, used, self.dual_slot_inputs, patches);
-    }
-
-    pub fn shrink_outputs(&mut self, outputs: &mut [InOut]) {
-        let (used, patches) = (&mut self.outputs_written, &mut self.patch_outputs_written);
-        shrink(outputs, used, 0, patches);
-    }
+pub fn outputs(slots: &mut Slots, outputs: &mut [InOut]) {
+    let (used, patches) = (&mut slots.outputs_written, &mut slots.patch_outputs_written);
+    shrink(outputs, used, 0, patches);
 }
 
 /// Removes the unused ends of arrays. All that is left counts as used.
@@ -95,7 +78,7 @@ mod tests {
             ..Slots::default()
         };
         let mut outputs = [array(32, 6), array(PATCH0 as u32, 3), array(40, 2)];
-        slots.shrink_outputs(&mut outputs);
+        super::outputs(&mut slots, &mut outputs);
         let ranges = outputs.map(|o| (o.location, o.size));
         assert_eq!(ranges, [(33, 3), (PATCH0 as u32 + 1, 1), (42, 0)]);
         assert_eq!(slots.outputs_written, 0b1110 << 32);

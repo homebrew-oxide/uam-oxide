@@ -16,14 +16,15 @@ mod texture;
 use std::collections::HashMap;
 
 use uam_ir::{Ir, Rvalue, VarId};
+use uam_link::Program;
 use uam_tgsi::InterpolateLoc;
 use uam_types::{BaseType, InterpMode, Stage, Type};
 
+use crate::Error;
 use crate::inst::Instruction;
 use crate::limits::MAX_DEPTH;
 use crate::params::Parameters;
 use crate::reg::{File, Src};
-use crate::{Error, Linked};
 
 /// The registers that a variable stands in.
 #[doc(alias = "variable_storage")]
@@ -81,7 +82,7 @@ pub struct Code {
 pub struct Visitor<'a> {
     ir: &'a Ir,
     stage: Stage,
-    linked: &'a Linked,
+    linked: &'a Program,
     code: Code,
     variables: HashMap<VarId, Storage>,
     input_arrays: u32,
@@ -95,10 +96,10 @@ pub struct Visitor<'a> {
 }
 
 impl<'a> Visitor<'a> {
-    fn new(ir: &'a Ir, stage: Stage, linked: &'a Linked, params: Parameters) -> Self {
+    fn new(linked: &'a Program, params: Parameters) -> Self {
         Self {
-            ir,
-            stage,
+            ir: &linked.ir,
+            stage: linked.stage,
             linked,
             code: Code {
                 params,
@@ -146,9 +147,9 @@ impl<'a> Visitor<'a> {
 }
 
 /// Translates the top level list of a shader.
-pub fn visit(ir: &Ir, stage: Stage, linked: &Linked, params: Parameters) -> Result<Code, Error> {
-    let mut visitor = Visitor::new(ir, stage, linked, params);
-    visitor.list(ir.body)?;
+pub fn visit(linked: &Program, params: Parameters) -> Result<Code, Error> {
+    let mut visitor = Visitor::new(linked, params);
+    visitor.list(linked.ir.body)?;
     Ok(visitor.code)
 }
 

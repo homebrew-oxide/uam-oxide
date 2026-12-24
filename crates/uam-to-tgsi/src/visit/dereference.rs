@@ -318,10 +318,10 @@ impl Visitor<'_> {
         }
         let mut index = offsets.index;
         if opaque {
-            let first = self.linked.opaque_index.get(offsets.location as usize);
-            let first = *first.ok_or(invalid)?;
-            base += first;
-            index = index.wrapping_add(first as u16);
+            let uniform = self.linked.uniforms.get(offsets.location as usize);
+            let first = uniform.and_then(|u| u.opaque_index).ok_or(invalid)?;
+            base += u32::from(first);
+            index = index.wrapping_add(first.into());
         }
         Ok(Binding {
             index: index.into(),
