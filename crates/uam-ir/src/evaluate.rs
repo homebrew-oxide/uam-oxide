@@ -20,7 +20,26 @@ impl Rvalue {
     /// The value if it does not depend on anything that is only known when the shader runs.
     #[doc(alias = "constant_expression_value")]
     pub fn evaluate(&self, ir: &Ir) -> Option<Constant> {
+        // Passes ask for each operation, and most are not known. This needs far less of the stack
+        // in deep trees.
+        if !self.is_known(ir) {
+            return None;
+        }
         self.evaluate_in(ir, None).map(Cow::into_owned)
+    }
+
+    /// Whether everything that the value is made of has a value.
+    fn is_known(&self, ir: &Ir) -> bool {
+        match self {
+            Self::Error | Self::Texture(_) => false,
+            Self::Constant(_) => true,
+            Self::Var(d) => ir[d.var].constant_value.is_some(),
+            Self::Index(i) => i.index.is_known(ir) && i.array.is_known(ir),
+            Self::Field(f) => f.record.is_known(ir),
+            Self::Swizzle(s) => s.value.is_known(ir),
+            // The deep operand of a chain is mostly the first one.
+            Self::Expr(e) => e.operands.iter().rev().all(|o| o.is_known(ir)),
+        }
     }
 
     fn evaluate_in<'a>(
