@@ -64,7 +64,7 @@ fn link_steps(
     let is_old = program.version < if program.is_es { 300 } else { 130 };
 
     let locations = uniforms::check_locations(&program.ir, log);
-    subroutines::check_functions(&program, log);
+    let has_subroutines = subroutines::check_functions(&program, log);
     log.check()?;
     if stage == Stage::TessEval {
         types::resize_inputs(&mut program.ir, stage, MAX_PATCH_VERTICES, log);
@@ -98,7 +98,9 @@ fn link_steps(
     observe("link-varyings", &mut program);
 
     let (counts, subroutines) = uniforms::link(&mut program, locations, log)?;
-    subroutines::check_uniforms(&program, &subroutines, log);
+    if !has_subroutines {
+        subroutines::report_uniforms(&subroutines, log);
+    }
     limits::check_resources(&program, &counts, log);
     subroutines::check_locations(&program, &subroutines, log);
     limits::check_images(&program, &counts, log);

@@ -147,7 +147,8 @@ fn check(dump: &Dump) -> Result<bool, String> {
     });
     result?;
     if dump.has("link-inouts") {
-        let lowered = read(&dump.text("lowered")?, dump.stage).map_err(|e| e.to_string())?;
+        let lowered =
+            read(&dump.text("lowered-outputs")?, dump.stage).map_err(|e| e.to_string())?;
         let theirs = dump.text("link-inouts")?;
         let ours = describe_slots(&Slots::of_shader(&lowered.ir, dump.stage));
         if let Some(line) = ours
