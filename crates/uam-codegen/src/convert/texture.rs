@@ -12,6 +12,7 @@ use uam_types::Stage;
 
 use super::{Channels, Converter, channels};
 use crate::build::Build;
+use crate::scan::varying;
 use crate::{Error, tables};
 
 const F32: DataType = DataType::F32;
@@ -523,8 +524,7 @@ impl Converter<'_> {
         if src.file == File::Input {
             let index = self.fetch_optional(src.indirect.as_ref())?;
             address = self.shift_address(index);
-            let input = self.driver().inputs.get(src.index as usize);
-            let input = input.ok_or(Error::Malformed("an input is not declared"))?;
+            let input = varying(self.driver(), src.file, src.index);
             (op, mode) = if input.linear {
                 (Op::Linterp, interp::LINEAR)
             } else {

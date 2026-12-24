@@ -568,6 +568,7 @@ frag/helper_blocks.frag cbf29ce484222325 79f04c05c61f4bef 67faac9fab52cde8 4be87
 frag/image_bindings.frag cbf29ce484222325 2b2ec2047e04ff88 39dc62042ed28f6f e52d37bbd9ad4cae
 frag/indexing.frag cbf29ce484222325 8802d6c67f3d8046 2b7112115a817262 17af09cc7e6d1925
 frag/input_blocks.frag cbf29ce484222325 6bcc753c63541000 3ec7c5fad0bdc265 30237bb6f379ad7e
+frag/input_outside.frag cbf29ce484222325 120a5ed7205917c1 73f9627cc6add680 12e4df0764fb5c97
 frag/int_targets.frag cbf29ce484222325 d419ae660ccf2fbb 40646b88b8d69913 d4a93eb05c956ea1
 frag/integers.frag b3229a1098d9c277 196ae9d5864b4f47 40c4e0bcfc2d0cdc 1850c7dafe836268
 frag/interpolate_constants.frag cbf29ce484222325 9ba0774944a72040 abbaf81c388a7a1f 87003bb99814aafb
@@ -625,6 +626,7 @@ frag/varying_kinds.frag cbf29ce484222325 d371774dd01b854a 69bc4c05a7eeb8c2 522fb
 frag/varyings_120.frag cbf29ce484222325 96268ce870bbed60 bf73b276480fdbc1 cf8c2e0873eca3b0
 geom/adjacency.geom cbf29ce484222325 a950f260694ecd72 ee7c15c31bd81d72 72d693736cd1be9b
 geom/input_kinds.geom cbf29ce484222325 b50394eff752a1e9 91433b84b4624c4b 1f2c526e49020b98
+geom/input_outside.geom cbf29ce484222325 449fd77dd70dc0f7 4cdc3111f4ceecd1 7138bf4c9e45ed2f
 geom/input_sizes_150.geom cbf29ce484222325 9302b69ccf145b75 ae7f65014ad26ff8 88518d5fb4a26668
 geom/layout_repeated.geom cbf29ce484222325 a2f9666c68f439eb 21551970a25c2baf 29e50ee7fee6eeed
 geom/lines.geom cbf29ce484222325 368b1eec05b97999 da8df4e9e3c3c4b8 c2b3f7a28788e495
@@ -648,6 +650,7 @@ tesc/quads_barrier.tesc cbf29ce484222325 444b400581e9f120 e0207c344b47b797 18c47
 tesc/spill.tesc cbf29ce484222325 1b31956d2ee005d3 f1b95429c8f9c64d 467e943af8068593
 tesc/triangles.tesc cbf29ce484222325 b46ca9700aa9626c ffa24cf0f3dcb2f8 1638deaa23a0c3d6
 tese/captured_outputs.tese cbf29ce484222325 8eb1050132bdbc9b 1e8739245f6dcb44 e87e53867d66db13
+tese/input_outside.tese cbf29ce484222325 18cd039be2a91359 3dced09839b7240d 62572a1e1db9215f
 tese/isolines.tese cbf29ce484222325 da6637ac5693bc0d 3cf1984c77716089 86741508bfc6683f
 tese/isolines_ccw.tese cbf29ce484222325 7b85b48e85c2a6d3 dbbaaf07090cd9bd bdcb05f2f18c8cf1
 tese/level_arrays.tese cbf29ce484222325 b33ac94734c49403 52a8e968b22001ff 72352f32f40a3815
@@ -677,6 +680,7 @@ vert/functions.vert cbf29ce484222325 af4547223a24f60c fe8fb044f03ac078 1cfbc0da3
 vert/global_calls.vert cbf29ce484222325 707a739a41640c31 30beebcb90b9f8d8 4e858254163323db
 vert/global_initializers.vert cbf29ce484222325 c987678e79311162 a3d14ec76885e894 7915c493f1d4bb8e
 vert/handle_out.vert cbf29ce484222325 357a5a7d219392ee 011c6821c74dfd92 42b8e2ef84f75115
+vert/input_outside.vert cbf29ce484222325 66d02471760a9de3 8bed88440b3e7d07 0fed6e1bd227256f
 vert/invariant_outputs.vert cbf29ce484222325 7d46e499010e91ab 2d4540383529a106 158fcbfe79d371e7
 vert/layer_viewport.vert cbf29ce484222325 6cad75330668bf0b d4074b2552fcf48c c0214f4d7b2e2f1b
 vert/layout_repeated_stride.vert cbf29ce484222325 f1068f29787a5fc2 12277b2854ecfe53 f8d6875a9eaee702

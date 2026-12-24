@@ -14,7 +14,7 @@ use uam_tgsi::{Dst, File, Indirect, Instruction, MemoryType, Semantic, Src};
 use uam_types::Stage;
 
 use crate::build::Build;
-use crate::scan::Source;
+use crate::scan::{Source, varying};
 use crate::{Error, tables};
 
 /// Converts a program. The facts that the driver needs are added to [`Program::driver`].
@@ -195,13 +195,13 @@ impl<'a> Converter<'a> {
         let c = usize::from(src.swizzle[c]);
         let file_index = src.dimension.map_or(0, |dimension| dimension.index);
         let address = i32::from(src.index) * 16 + c as i32 * 4;
-        self.symbol(src.file, file_index, src.index.into(), c, address as u32)
+        self.symbol(src.file, file_index, src.index, c, address as u32)
     }
 
     #[doc(alias = "dstToSym")]
     fn dst_symbol(&mut self, dst: &Dst, c: usize) -> Result<ValueId, Error> {
         let address = i32::from(dst.index) * 16 + c as i32 * 4;
-        self.symbol(dst.file, 0, dst.index.into(), c, address as u32)
+        self.symbol(dst.file, 0, dst.index, c, address as u32)
     }
 
     /// Makes a symbol for a component of a register or, with a negative index, for an address.
@@ -210,7 +210,7 @@ impl<'a> Converter<'a> {
         &mut self,
         file: File,
         file_index: i16,
-        index: i32,
+        index: i16,
         c: usize,
         address: u32,
     ) -> Result<ValueId, Error> {
@@ -223,17 +223,13 @@ impl<'a> Converter<'a> {
             _ => (tables::data_file(file), file_index),
         };
         let symbol = self.prog.new_symbol(data_file, file_index as i8);
-        let slot = |varyings: &[Varying]| {
-            let varying = varyings.get(index as usize);
-            let varying = varying.ok_or(Error::Malformed("a register is not declared"))?;
-            Ok(i32::from(varying.slot[c]) * 4)
-        };
         let offset = match data_file {
-            DataFile::ShaderInput if index >= 0 => slot(&self.driver().inputs)?,
-            DataFile::ShaderOutput if index >= 0 => slot(&self.driver().outputs)?,
+            DataFile::ShaderInput | DataFile::ShaderOutput if index >= 0 => {
+                i32::from(varying(self.driver(), file, index).slot[c]) * 4
+            }
             DataFile::SystemValue if index >= 0 => {
-                let value = self.driver().sys_vals.get(index as usize);
-                let sv = value.and_then(|value| tables::system_value(value.semantic));
+                let value = varying(self.driver(), file, index);
+                let sv = tables::system_value(value.semantic);
                 let sv = sv.ok_or(Error::Malformed("unknown system value"))?;
                 self.prog[symbol].reg.set_sv(sv, c as u32);
                 return Ok(symbol);
@@ -252,9 +248,7 @@ impl<'a> Converter<'a> {
         address: Option<ValueId>,
     ) -> Result<ValueId, Error> {
         let index = if address.is_some() { 0 } else { src.index };
-        let input = self.driver().inputs.get(index as usize);
-        let input = input.ok_or(Error::Malformed("an input is not declared"))?;
-        let (op, mode) = interp_mode(input);
+        let (op, mode) = interp_mode(&varying(self.driver(), src.file, index));
         let dst = self.scratch();
         let symbol = self.src_symbol(src, c)?;
         let insn = self.op1(op, DataType::F32, dst, symbol);
@@ -407,8 +401,7 @@ impl<'a> Converter<'a> {
         address: Option<ValueId>,
     ) -> Result<ValueId, Error> {
         let swizzle = usize::from(src.swizzle[c]);
-        let (stage, index) = (self.prog.stage, src.index as usize);
-        let missing = Error::Malformed("a register is not declared");
+        let stage = self.prog.stage;
         match src.file {
             File::Immediate => {
                 let value = self.immediate(src, c)?;
@@ -421,22 +414,17 @@ impl<'a> Converter<'a> {
                 Ok(bld.mk_loadv(self.prog, DataType::U32, symbol, address))
             }
             File::Input if stage == Stage::Fragment => {
-                let input = self.driver().inputs.get(index);
-                if address.is_none() && input.ok_or(missing)?.mask & 1 << swizzle == 0 {
+                let input = varying(self.driver(), src.file, src.index);
+                if address.is_none() && input.mask & 1 << swizzle == 0 {
                     return Ok(self.load_imm_f32(if swizzle == 3 { 1.0 } else { 0.0 }));
                 }
                 let address = self.shift_address(address);
                 self.interpolate(src, c, address)
             }
             File::Input | File::Output => {
-                let driver = self.driver();
-                let varyings = if src.file == File::Input {
-                    &driver.inputs
-                } else {
-                    &driver.outputs
-                };
-                let varying = varyings.get(index).ok_or(missing)?;
-                let (semantic, patch) = (varying.semantic, varying.patch);
+                let Varying {
+                    semantic, patch, ..
+                } = varying(self.driver(), src.file, src.index);
                 if stage == Stage::Geometry && src.file == File::Input {
                     if address.is_none() && semantic == Semantic::PrimId {
                         return Ok(self.read_sysval(SysVal::PrimitiveId, DataType::U32));
@@ -457,7 +445,7 @@ impl<'a> Converter<'a> {
             }
             File::SystemValue => {
                 let driver = self.driver();
-                let value = driver.sys_vals.get(index).ok_or(missing)?;
+                let value = varying(driver, src.file, src.index);
                 let patch = value.patch;
                 let constant = match value.semantic {
                     Semantic::ThreadId if driver.compute.num_threads.get(swizzle) == Some(&1) => {
@@ -531,8 +519,7 @@ impl<'a> Converter<'a> {
             );
             return Ok(());
         }
-        let output = self.driver().outputs.get(dst.index as usize);
-        let &output = output.ok_or(Error::Malformed("an output is not declared"))?;
+        let output = varying(self.driver(), dst.file, dst.index);
         if address.is_none() && output.mask & 1 << c == 0 {
             return Ok(());
         }

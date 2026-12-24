@@ -459,6 +459,8 @@ impl<'a> Translator<'a> {
             let first = second.and_then(|location| register(registers, location as u32, "").ok());
             match first {
                 Some(first) => (first + 1, 0),
+                // The original reads zeros behind the list.
+                None if src.index as usize >= registers.len() => (0, 0),
                 None => (register(registers, src.index as u32, "input")?, 0),
             }
         } else {

@@ -157,7 +157,7 @@ impl<'a> Source<'a> {
         };
         if let Some(dst) = insn.dst.first() {
             match dst.file {
-                File::Output => scan_result(dst, info)?,
+                File::Output => scan_result(dst, info),
                 File::Temporary => {
                     if let Some(indirect) = dst.indirect {
                         self.indirect_arrays.insert(indirect.array_id);
@@ -170,8 +170,10 @@ impl<'a> Source<'a> {
             }
             if insn.opcode == Opcode::Store && dst.file != File::Memory {
                 info.io.global_access |= 2;
-                if dst.file == File::Input {
-                    varying(&mut info.inputs, dst.index)?.mask |= 1;
+                if dst.file == File::Input
+                    && let Some(input) = varying_mut(info, dst.file, dst.index)
+                {
+                    input.mask |= 1;
                 }
             }
         }
@@ -185,19 +187,19 @@ impl<'a> Source<'a> {
             };
         }
         for (s, src) in insn.src.iter().enumerate() {
-            self.scan_operand(src, crate::tables::src_mask(insn, s), info)?;
+            self.scan_operand(src, crate::tables::src_mask(insn, s), info);
         }
         if let Some(texture) = &insn.texture {
             for offset in &texture.offsets {
                 let src = crate::tables::offset_src(offset);
-                self.scan_operand(&src, offset_mask(texture.target), info)?;
+                self.scan_operand(&src, offset_mask(texture.target), info);
             }
         }
         Ok(())
     }
 
     #[doc(alias = "scanInstructionSrc")]
-    fn scan_operand(&mut self, src: &Src, used: u8, info: &mut ProgInfo) -> Result<(), Error> {
+    fn scan_operand(&mut self, src: &Src, used: u8, info: &mut ProgInfo) {
         match src.file {
             File::Temporary => {
                 if let Some(indirect) = src.indirect {
@@ -209,9 +211,13 @@ impl<'a> Source<'a> {
                     .iter_mut()
                     .for_each(|output| output.oread = true);
             }
-            File::Output => varying(&mut info.outputs, src.index)?.oread = true,
+            File::Output => {
+                if let Some(output) = varying_mut(info, src.file, src.index) {
+                    output.oread = true;
+                }
+            }
             File::SystemValue => {
-                if varying(&mut info.sys_vals, src.index)?.semantic == Semantic::SamplePos {
+                if varying(info, src.file, src.index).semantic == Semantic::SamplePos {
                     info.fragment.reads_sample_locations = true;
                 }
             }
@@ -221,7 +227,9 @@ impl<'a> Source<'a> {
                     .for_each(|input| input.mask = mask::XYZW);
             }
             File::Input => {
-                let input = varying(&mut info.inputs, src.index)?;
+                let Some(input) = varying_mut(info, src.file, src.index) else {
+                    return;
+                };
                 for (c, swizzle) in src.swizzle.iter().enumerate() {
                     if used & 1 << c != 0 {
                         input.mask |= 1 << swizzle;
@@ -235,15 +243,43 @@ impl<'a> Source<'a> {
             }
             _ => {}
         }
-        Ok(())
     }
 }
 
-/// The varying behind a register that is not indexed.
-pub(crate) fn varying(varyings: &mut [Varying], index: i16) -> Result<&mut Varying, Error> {
-    varyings
-        .get_mut(index as usize)
-        .ok_or(Error::Malformed("a register is not declared"))
+/// The list with a register and its place there. A constant index can be outside of what is
+/// declared. The original has 80 system values, 80 inputs and 80 outputs behind each other, so
+/// that such an index can meet the next list.
+fn place(file: File, index: i16) -> Option<(File, usize)> {
+    let first = match file {
+        File::SystemValue => 0,
+        File::Input => 80,
+        _ => 160,
+    };
+    let place = usize::try_from(first + i32::from(index)).ok()?;
+    let lists = [File::SystemValue, File::Input, File::Output];
+    Some((*lists.get(place / 80)?, place % 80))
+}
+
+/// The varying of a register. One that is not declared has the first slot.
+pub(crate) fn varying(info: &ProgInfo, file: File, index: i16) -> Varying {
+    let declared = place(file, index).and_then(|(file, i)| match file {
+        File::SystemValue => info.sys_vals.get(i),
+        File::Input => info.inputs.get(i),
+        _ => info.outputs.get(i),
+    });
+    declared.copied().unwrap_or(Varying {
+        mask: mask::XYZW,
+        ..Varying::default()
+    })
+}
+
+fn varying_mut(info: &mut ProgInfo, file: File, index: i16) -> Option<&mut Varying> {
+    let (file, i) = place(file, index)?;
+    match file {
+        File::SystemValue => info.sys_vals.get_mut(i),
+        File::Input => info.inputs.get_mut(i),
+        _ => info.outputs.get_mut(i),
+    }
 }
 
 fn add_patch_constant(info: &mut ProgInfo, index: u16) {
@@ -285,13 +321,15 @@ fn scan_system_value(info: &mut ProgInfo, first: u16, name: Semantic) {
 }
 
 /// Notes which components of an output an instruction writes.
-fn scan_result(dst: &Dst, info: &mut ProgInfo) -> Result<(), Error> {
+fn scan_result(dst: &Dst, info: &mut ProgInfo) {
     if dst.indirect.is_some() {
         info.outputs
             .iter_mut()
             .for_each(|output| output.mask = mask::XYZW);
     }
-    let output = varying(&mut info.outputs, dst.index)?;
+    let Some(output) = varying_mut(info, dst.file, dst.index) else {
+        return;
+    };
     output.mask |= dst.write_mask;
     if matches!(
         output.semantic,
@@ -304,7 +342,6 @@ fn scan_result(dst: &Dst, info: &mut ProgInfo) -> Result<(), Error> {
     ) {
         output.mask &= mask::X;
     }
-    Ok(())
 }
 
 fn scan_property(property: Property, value: u32, info: &mut ProgInfo) {
