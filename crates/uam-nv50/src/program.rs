@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright 2011 Christoph Bumiller
 
-use std::ops::{ControlFlow, Index, IndexMut};
+use std::ops::{Index, IndexMut};
 
 use uam_types::Stage;
 
@@ -144,12 +144,6 @@ impl Program {
     #[doc(alias = "allBBlocks")]
     pub fn blocks(&self) -> impl DoubleEndedIterator<Item = BlockId> + ExactSizeIterator + use<> {
         (0..self.blocks.len() as u32).map(BlockId)
-    }
-
-    /// The number that the next instruction may get at most. All instructions are below it.
-    #[doc(alias = "allInsns.getSize")]
-    pub fn insn_limit(&self) -> usize {
-        self.insns.len()
     }
 
     pub fn new_block(&mut self) -> BlockId {
@@ -792,58 +786,10 @@ impl Program {
     }
 }
 
-/// A walk over all instructions of a program.
-///
-/// `visit_block` may break off the walk. `visit_insn` may skip the rest of the block, and it may
-/// change the instructions in front of the next one, delete its own and insert others.
-pub trait Pass {
-    /// Runs before everything else. A break ends the pass.
-    fn visit_function(&mut self, _prog: &mut Program) -> ControlFlow<()> {
-        ControlFlow::Continue(())
-    }
-
-    fn visit_block(&mut self, _prog: &mut Program, _bb: BlockId) -> ControlFlow<()> {
-        ControlFlow::Continue(())
-    }
-
-    fn visit_insn(&mut self, _prog: &mut Program, _insn: InsnId) -> ControlFlow<()> {
-        ControlFlow::Continue(())
-    }
-
-    /// Visits the blocks in the order of the code if `ordered`, else in that of a depth-first
-    /// search from the entry. `skip_phi` leaves out the phi functions.
-    fn run(&mut self, prog: &mut Program, ordered: bool, skip_phi: bool) {
-        if self.visit_function(prog).is_break() {
-            return;
-        }
-        let order = if ordered {
-            prog.func.cfg.cfg_order()
-        } else {
-            prog.func.cfg.dfs(true)
-        };
-        for bb in order {
-            if self.visit_block(prog, bb).is_break() {
-                break;
-            }
-            let mut next = if skip_phi {
-                prog[bb].entry()
-            } else {
-                prog[bb].first()
-            };
-            while let Some(insn) = next {
-                next = prog[insn].next();
-                if self.visit_insn(prog, insn).is_break() {
-                    break;
-                }
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Builder, EdgeKind};
+    use crate::Builder;
 
     fn program() -> (Program, Builder) {
         let mut prog = Program::new(ProgInfo::new(Stage::Fragment, 3));
@@ -882,14 +828,10 @@ mod tests {
         prog.permute_adjacent(mov, add);
         assert_eq!(check_list(&prog, bb), [Op::Phi, Op::Add, Op::Mov]);
         prog.permute_adjacent(add, mov);
-        let behind = prog.split_before(bb, Some(add), true);
-        assert_eq!(check_list(&prog, bb), [Op::Phi, Op::Mov]);
-        assert_eq!(check_list(&prog, behind), [Op::Add]);
-        assert!(prog.func.cfg.outgoing(bb).eq([(behind, EdgeKind::Tree)]));
         assert_eq!(prog.order_instructions(), [phi, mov, add]);
 
         prog.delete_insn(phi);
-        assert_eq!(check_list(&prog, bb), [Op::Mov]);
+        assert_eq!(check_list(&prog, bb), [Op::Mov, Op::Add]);
         assert_eq!(prog.new_insn(Op::Nop, DataType::None), phi);
     }
 

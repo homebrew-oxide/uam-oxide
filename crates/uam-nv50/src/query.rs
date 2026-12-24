@@ -37,12 +37,6 @@ impl Program {
         count(self[insn].src_values(), mask)
     }
 
-    /// Like [`def_count`](Self::def_count), but only those in the file of the first one in the mask.
-    #[doc(alias = "defCount")]
-    pub fn def_count_in_file(&self, insn: InsnId, mask: u32) -> u32 {
-        self.count_in_file(&self[insn].defs, mask)
-    }
-
     /// Like [`src_count`](Self::src_count), but only those in the file of the first one in the mask.
     #[doc(alias = "srcCount")]
     pub fn src_count_in_file(&self, insn: InsnId, mask: u32) -> u32 {
@@ -152,13 +146,6 @@ impl Program {
             } else {
                 reg_a.offset() == reg_b.offset()
             }
-    }
-
-    /// Whether an instruction writes a predicate or the flags.
-    #[doc(alias = "writesPredicate")]
-    pub fn writes_predicate(&self, insn: InsnId) -> bool {
-        let mut files = self[insn].def_values().map(|value| self[value].reg.file);
-        files.any(|file| matches!(file, DataFile::Predicate | DataFile::Flags))
     }
 
     /// Whether `b` does not read what `a` writes.

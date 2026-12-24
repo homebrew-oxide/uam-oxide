@@ -236,54 +236,9 @@ impl Program {
         }
     }
 
-    /// Moves `insn` and everything behind it to a new block, which also gets the outgoing edges.
-    /// With `attach` the old block leads to the new one.
-    pub fn split_before(&mut self, bb: BlockId, insn: Option<InsnId>, attach: bool) -> BlockId {
-        let new = self.new_block();
-        self[new].join_at = self[bb].join_at.take();
-        self[new].entry = insn;
-        if let Some(insn) = insn {
-            self[bb].exit = self[insn].prev.take();
-        }
-        match self[bb].exit {
-            Some(exit) => self[exit].next = None,
-            None => self[bb].entry = None,
-        }
-        let cfg = &mut self.func.cfg;
-        loop {
-            let Some((target, kind)) = cfg.outgoing(bb).next_back() else {
-                break;
-            };
-            cfg.attach(new, target, kind);
-            cfg.detach(bb, target);
-        }
-        let mut moved = insn;
-        while let Some(insn) = moved {
-            self[bb].num_insns -= 1;
-            self[new].num_insns += 1;
-            self[new].exit = Some(insn);
-            self[insn].bb = Some(new);
-            moved = self[insn].next;
-        }
-        if attach {
-            self.func.cfg.attach(bb, new, EdgeKind::Tree);
-        }
-        new
-    }
-
-    /// Like [`split_before`](Self::split_before) with the instruction behind `insn`.
-    pub fn split_after(&mut self, bb: BlockId, insn: Option<InsnId>, attach: bool) -> BlockId {
-        let next = insn.and_then(|insn| self[insn].next);
-        self.split_before(bb, next, attach)
-    }
-
     /// The closest block that every way to this one goes through.
     pub fn idom(&self, bb: BlockId) -> Option<BlockId> {
         self.func.dom_tree.parent(bb)
-    }
-
-    pub fn dominated_by(&self, bb: BlockId, by: BlockId) -> bool {
-        std::iter::successors(Some(bb), |&bb| self.idom(bb)).any(|bb| bb == by)
     }
 
     /// Whether a block starts an `if` without other jumps: 1 with an `if` only, 2 if the second

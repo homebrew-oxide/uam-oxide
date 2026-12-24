@@ -33,6 +33,6 @@ pub use info::{
 };
 pub use insn::{Extra, Flow, FlowTarget, Insn, InsnId, Src, Tex, TexInsn};
 pub use op::{Op, OpClass};
-pub use program::{Function, Pass, Program};
+pub use program::{Function, Program};
 pub use util::{BitSet, Interval};
 pub use value::{DefRef, Storage, UseRef, Value, ValueId};

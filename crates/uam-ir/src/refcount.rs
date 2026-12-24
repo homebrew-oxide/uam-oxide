@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use crate::visit::{At, Flow, Visitor, visit_list, visit_node};
+use crate::visit::{At, Flow, Visitor, visit_list};
 use crate::{Inst, Ir, List, NodeId, Rvalue, SigId, VarId};
 
 /// How often a variable is used.
@@ -30,12 +30,6 @@ impl Uses {
     pub fn of_list(ir: &Ir, list: List) -> Self {
         let mut uses = Self::default();
         visit_list(&mut uses, ir, list);
-        uses
-    }
-
-    pub fn of_node(ir: &Ir, node: NodeId) -> Self {
-        let mut uses = Self::default();
-        visit_node(&mut uses, ir, node);
         uses
     }
 

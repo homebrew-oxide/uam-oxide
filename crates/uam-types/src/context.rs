@@ -5,33 +5,13 @@
 //! What the front end knows about the driver: limits, options and extensions of the OpenGL context
 //! that uam sets up.
 
-pub const MAX_TEXTURE_MBYTES: u32 = 0;
-pub const MAX_TEXTURE_LEVELS: u32 = 15;
-pub const MAX_CUBE_TEXTURE_LEVELS: u32 = 15;
-pub const MAX_ARRAY_TEXTURE_LAYERS: u32 = 2048;
-pub const MAX_TEXTURE_RECT_SIZE: u32 = 16384;
 pub const MAX_TEXTURE_COORD_UNITS: u32 = 0;
 pub const MAX_COMBINED_TEXTURE_IMAGE_UNITS: u32 = 32;
 pub const MAX_TEXTURE_UNITS: u32 = 0;
-pub const MAX_TEXTURE_MAX_ANISOTROPY: f32 = 16.0;
-pub const MAX_TEXTURE_LOD_BIAS: f32 = 15.0;
-pub const MAX_ARRAY_LOCK_SIZE: u32 = 0;
-pub const SUB_PIXEL_BITS: i32 = 8;
-pub const MIN_POINT_SIZE: f32 = 1.0;
-pub const MAX_POINT_SIZE: f32 = 63.0;
-pub const POINT_SIZE_GRANULARITY: f32 = 0.0;
-pub const MIN_LINE_WIDTH: f32 = 0.0;
-pub const MAX_LINE_WIDTH: f32 = 10.0;
-pub const LINE_WIDTH_GRANULARITY: f32 = 0.0;
 pub const MAX_CLIP_PLANES: u32 = 8;
 pub const MAX_LIGHTS: u32 = 0;
 pub const MAX_VIEWPORTS: u32 = 16;
-pub const MAX_WINDOW_RECTANGLES: u32 = 8;
-pub const MAX_PROGRAM_MATRICES: u32 = 0;
-pub const MAX_PROGRAM_MATRIX_STACK_DEPTH: u32 = 0;
 pub const MAX_DRAW_BUFFERS: u32 = 8;
-pub const MAX_COLOR_ATTACHMENTS: u32 = 8;
-pub const MAX_RENDERBUFFER_SIZE: u32 = 16384;
 pub const MAX_SAMPLES: u32 = 8;
 pub const MAX_VARYING: u32 = 32;
 pub const MAX_COMBINED_UNIFORM_BLOCKS: u32 = 16;
@@ -45,36 +25,12 @@ pub const MAX_GEOMETRY_OUTPUT_VERTICES: u32 = 1024;
 pub const MAX_GEOMETRY_TOTAL_OUTPUT_COMPONENTS: u32 = 1024;
 pub const MAX_GEOMETRY_SHADER_INVOCATIONS: u32 = 32;
 pub const GLSL_VERSION: u32 = 460;
-pub const FORCE_GLSL_EXTENSIONS_WARN: bool = false;
-pub const FORCE_GLSL_VERSION: u32 = 0;
-pub const ALLOW_GLSL_EXTENSION_DIRECTIVE_MID_SHADER: bool = false;
-pub const ALLOW_GLSL_BUILTIN_CONSTANT_EXPRESSION: bool = false;
-pub const ALLOW_GLSL_RELAXED_ES: bool = false;
-pub const ALLOW_GLSL_BUILTIN_VARIABLE_REDECLARATION: bool = false;
-pub const ALLOW_GLSL_CROSS_STAGE_INTERPOLATION_MISMATCH: bool = false;
-pub const ALLOW_LAYOUT_QUALIFIERS_ON_FUNCTION_PARAMETERS: bool = false;
-pub const FORCE_GLSL_ABS_SQRT: bool = false;
-pub const GLSL_ZERO_INIT: bool = false;
-pub const NATIVE_INTEGERS: bool = true;
-pub const VERTEX_ID_IS_ZERO_BASED: bool = false;
-pub const UNIFORM_BOOLEAN_TRUE: u32 = u32::MAX;
-pub const CONTEXT_FLAGS: u32 = 0;
 pub const MAX_TRANSFORM_FEEDBACK_BUFFERS: u32 = 4;
-pub const MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS: u32 = 128;
 pub const MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS: u32 = 128;
 pub const MAX_VERTEX_STREAMS: u32 = 4;
 pub const MIN_PROGRAM_TEXEL_OFFSET: i32 = -8;
 pub const MAX_PROGRAM_TEXEL_OFFSET: i32 = 7;
 pub const MAX_DUAL_SOURCE_DRAW_BUFFERS: u32 = 1;
-pub const GLSL_SKIP_STRICT_MAX_UNIFORM_LIMIT_CHECK: bool = false;
-pub const GLSL_FRAG_COORD_IS_SYS_VAL: bool = false;
-pub const GLSL_FRONT_FACING_IS_SYS_VAL: bool = true;
-pub const GLSL_OPTIMIZE_CONSERVATIVELY: bool = false;
-pub const GLSL_TESS_LEVELS_AS_INPUTS: bool = false;
-pub const DISABLE_VARYING_PACKING: bool = false;
-pub const USE_STD430_AS_DEFAULT_PACKING: bool = false;
-pub const GENERATE_TEMPORARY_NAMES: bool = false;
-pub const DISABLE_GLSL_LINE_CONTINUATIONS: bool = false;
 pub const MAX_ATOMIC_BUFFER_BINDINGS: u32 = 0;
 pub const MAX_ATOMIC_BUFFER_SIZE: u32 = 0;
 pub const MAX_COMBINED_ATOMIC_BUFFERS: u32 = 0;
@@ -86,17 +42,10 @@ pub const MAX_COMBINED_IMAGE_UNIFORMS: u32 = 8;
 pub const MAX_COMPUTE_WORK_GROUP_COUNT: [u32; 3] = [2147483647, 65535, 65535];
 pub const MAX_COMPUTE_WORK_GROUP_SIZE: [u32; 3] = [1024, 1024, 64];
 pub const MAX_COMPUTE_WORK_GROUP_INVOCATIONS: u32 = 1024;
-pub const MAX_COMPUTE_SHARED_MEMORY_SIZE: u32 = 65536;
-pub const MIN_FRAGMENT_INTERPOLATION_OFFSET: f32 = 0.0;
-pub const MAX_FRAGMENT_INTERPOLATION_OFFSET: f32 = 0.0;
 pub const MAX_PATCH_VERTICES: u32 = 32;
 pub const MAX_TESS_GEN_LEVEL: u32 = 0;
 pub const MAX_TESS_PATCH_COMPONENTS: u32 = 120;
 pub const MAX_TESS_CONTROL_TOTAL_OUTPUT_COMPONENTS: u32 = 0;
-pub const LOWER_TESS_LEVEL: bool = true;
-pub const LOWER_CS_DERIVED_VARIABLES: bool = true;
-pub const NO_PRIMITIVE_BOUNDING_BOX_OUTPUT: bool = true;
-pub const PACKED_DRIVER_UNIFORM_STORAGE: bool = false;
 
 /// Limits that are the same for each stage.
 pub mod stage {
@@ -118,12 +67,10 @@ pub mod stage {
 
 /// Options of the optimization passes. All others that the original has are off.
 pub mod options {
-    pub const LOWER_COMBINED_CLIP_CULL_DISTANCE: bool = true;
     /// By the number of the stage.
     pub const EMIT_NO_INDIRECT_OUTPUT: [bool; 6] = [false, false, false, false, true, false];
     pub const MAX_IF_DEPTH: u32 = 16;
     pub const MAX_UNROLL_ITERATIONS: u32 = 16384;
-    pub const LOWER_BUFFER_INTERFACE_BLOCKS: bool = true;
 }
 
 /// The extensions that are on and that the compiler asks for.

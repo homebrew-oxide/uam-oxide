@@ -152,11 +152,6 @@ impl Storage {
         self.data = u64::from(index) << 32 | sv as u64;
     }
 
-    /// Copies the number, but not the place and the type.
-    pub fn set_data(&mut self, from: &Self) {
-        self.data = from.data;
-    }
-
     /// Whether an immediate has this value.
     pub fn is_integer(&self, value: i32) -> bool {
         match self.ty {

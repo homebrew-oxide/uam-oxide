@@ -256,12 +256,6 @@ impl<V, F> SymbolTable<V, F> {
         }
     }
 
-    pub fn replace_variable(&mut self, name: &str, variable: V) {
-        if let Some(symbol) = self.symbols.get_mut(name) {
-            symbol.variable = Some(variable);
-        }
-    }
-
     /// Sets the precision for declarations without one. It lasts until the end of the scope in
     /// which the type first got a default.
     #[doc(alias = "add_default_precision_qualifier")]

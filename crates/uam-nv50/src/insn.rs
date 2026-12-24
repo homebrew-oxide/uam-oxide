@@ -425,12 +425,6 @@ impl Insn {
     pub fn indirect_r(&self) -> Option<ValueId> {
         self.src(usize::try_from(self.tex()?.tex.r_indirect_src).ok()?)
     }
-
-    /// The same as [`indirect_r`](Self::indirect_r), as in the original.
-    #[doc(alias = "getIndirectS")]
-    pub fn indirect_s(&self) -> Option<ValueId> {
-        self.indirect_r()
-    }
 }
 
 impl Op {

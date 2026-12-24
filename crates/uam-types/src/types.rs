@@ -580,10 +580,6 @@ impl Type {
         self.contains(Type::is_double)
     }
 
-    pub fn contains_64bit(self) -> bool {
-        self.contains(Type::is_64bit)
-    }
-
     pub fn contains_opaque(self) -> bool {
         self.contains(|t| {
             matches!(

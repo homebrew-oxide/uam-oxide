@@ -92,16 +92,6 @@ pub mod sub_op {
     pub const fn xmad_h1(src: usize) -> u16 {
         1 << (XMAD_H1_SHIFT + src as u32)
     }
-
-    #[doc(alias = "NV50_IR_SUBOP_MEMBAR_DIR")]
-    pub const fn membar_dir(sub_op: u16) -> u16 {
-        sub_op & 3
-    }
-
-    #[doc(alias = "NV50_IR_SUBOP_MEMBAR_SCOPE")]
-    pub const fn membar_scope(sub_op: u16) -> u16 {
-        sub_op & !3
-    }
 }
 
 /// Bits of [`Insn::ipa`](crate::Insn::ipa).
@@ -151,17 +141,6 @@ impl DataType {
             Self::U64 | Self::S64 | Self::F64 => 8,
             Self::B96 => 12,
             Self::B128 => 16,
-        }
-    }
-
-    #[doc(alias = "typeSizeofLog2")]
-    pub fn size_log2(self) -> u32 {
-        match self {
-            Self::None | Self::U8 | Self::S8 => 0,
-            Self::U16 | Self::S16 | Self::F16 => 1,
-            Self::U32 | Self::S32 | Self::F32 => 2,
-            Self::U64 | Self::S64 | Self::F64 => 3,
-            Self::B96 | Self::B128 => 4,
         }
     }
 

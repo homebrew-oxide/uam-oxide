@@ -200,14 +200,6 @@ impl VarData {
         let index = WARN_EXTENSIONS.iter().position(|&e| e == extension);
         self.warn_extension_index = index.unwrap_or(0) as u8;
     }
-
-    #[doc(alias = "get_extension_warning")]
-    pub fn extension_warning(&self) -> Option<&'static str> {
-        WARN_EXTENSIONS
-            .get(usize::from(self.warn_extension_index))
-            .copied()
-            .filter(|name| !name.is_empty())
-    }
 }
 
 /// A piece of the state of OpenGL that a built-in uniform stands for.
@@ -303,12 +295,6 @@ impl Variable {
     pub fn contains_bindless(&self) -> bool {
         (self.ty.contains_sampler() || self.ty.contains_image())
             && (self.data.bindless || self.data.mode != VarMode::Uniform)
-    }
-
-    pub fn is_interpolation_flat(&self) -> bool {
-        self.data.interpolation == InterpMode::Flat
-            || self.ty.contains_integer()
-            || self.ty.contains_double()
     }
 
     /// What kind of variable it is, for messages.
@@ -654,16 +640,6 @@ impl Ir {
 
     pub fn function_name(&self, sig: SigId) -> &'static str {
         self[self[sig].function].name
-    }
-
-    /// How many variables there are, for tables with an entry for each one.
-    pub fn var_count(&self) -> usize {
-        self.vars.len()
-    }
-
-    /// How many nodes there are, for tables with an entry for each one.
-    pub fn node_count(&self) -> usize {
-        self.nodes.len()
     }
 
     fn add_node(&mut self, slot: Slot) -> u32 {

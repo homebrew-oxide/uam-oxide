@@ -165,22 +165,6 @@ impl<I: NodeId> Graph<I> {
         self.free_edges.push(number);
     }
 
-    /// Removes all edges of a node and takes it out of the graph.
-    pub fn cut(&mut self, node: I) {
-        while let Some(&edge) = self.nodes[node.index()].out.last() {
-            self.delete(edge);
-        }
-        while let Some(&edge) = self.nodes[node.index()].incoming.last() {
-            self.delete(edge);
-        }
-        if self.nodes[node.index()].inserted {
-            self.nodes[node.index()].inserted = false;
-            if self.root == Some(node.index() as u32) {
-                self.root = None;
-            }
-        }
-    }
-
     /// The nodes that the edges of a node lead to, the newest edge first.
     pub fn outgoing(&self, node: I) -> impl DoubleEndedIterator<Item = (I, EdgeKind)> + Clone {
         self.nodes[node.index()].out.iter().rev().map(|&edge| {
@@ -243,30 +227,6 @@ impl<I: NodeId> Graph<I> {
 
     pub fn set_tag(&mut self, node: I, tag: i32) {
         self.nodes[node.index()].tag = tag;
-    }
-
-    /// Whether there is a way from `from` to `node` without back edges that ends at `term`.
-    pub fn reachable_by(&mut self, node: I, from: I, term: I) -> bool {
-        let sequence = self.next_sequence();
-        let mut stack = vec![from];
-        while let Some(at) = stack.pop() {
-            if at == node {
-                return true;
-            }
-            if at == term {
-                continue;
-            }
-            let targets: Vec<_> = self
-                .outgoing(at)
-                .filter(|edge| edge.1 != EdgeKind::Back)
-                .collect();
-            for (target, _) in targets {
-                if self.visit(target, sequence) {
-                    stack.push(target);
-                }
-            }
-        }
-        false
     }
 
     /// The nodes in the order of a depth-first search, each before or behind its successors.
@@ -378,12 +338,7 @@ mod tests {
         assert_eq!(g.cfg_order(), [0, 1, 2, 3]);
         assert_eq!(g.parent(2), Some(1));
         assert_eq!(g.parent(3), None);
-        assert!(g.reachable_by(3, 1, 0));
-        assert!(!g.reachable_by(1, 2, 0));
         assert!(g.detach(0, 3) && !g.detach(0, 3));
         assert_eq!(g.incident_count(3), 1);
-        g.cut(0);
-        assert_eq!(g.root(), None);
-        assert_eq!(g.dfs(true), []);
     }
 }

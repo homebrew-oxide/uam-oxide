@@ -184,10 +184,6 @@ impl Constant {
         self.values[index] = (value as u32).into();
     }
 
-    pub fn set_bool(&mut self, index: usize, value: bool) {
-        self.values[index] = value.into();
-    }
-
     /// The 32 bits at a position if the components stood behind each other in memory.
     pub fn word(&self, index: usize) -> u32 {
         if self.ty.is_64bit() {
@@ -364,10 +360,6 @@ impl Constant {
 
     pub fn is_negative_one(&self) -> bool {
         self.is_value(-1.0, -1)
-    }
-
-    pub fn is_uint16_constant(&self) -> bool {
-        self.ty.is_integer() && self.u32(0) < 1 << 16
     }
 }
 

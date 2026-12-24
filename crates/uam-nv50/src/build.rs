@@ -184,36 +184,6 @@ impl Builder {
         dst
     }
 
-    /// Like [`mk_op2`](Self::mk_op2), but returns `dst`.
-    pub fn mk_op2v(
-        &mut self,
-        prog: &mut Program,
-        op: Op,
-        ty: DataType,
-        dst: ValueId,
-        src0: impl Into<Operand>,
-        src1: impl Into<Operand>,
-    ) -> ValueId {
-        self.mk_op2(prog, op, ty, dst, src0, src1);
-        dst
-    }
-
-    /// Like [`mk_op3`](Self::mk_op3), but returns `dst`.
-    #[expect(clippy::too_many_arguments)]
-    pub fn mk_op3v(
-        &mut self,
-        prog: &mut Program,
-        op: Op,
-        ty: DataType,
-        dst: ValueId,
-        src0: impl Into<Operand>,
-        src1: impl Into<Operand>,
-        src2: impl Into<Operand>,
-    ) -> ValueId {
-        self.mk_op3(prog, op, ty, dst, src0, src1, src2);
-        dst
-    }
-
     /// Loads from `mem`, at an address in a register if there is one.
     pub fn mk_load(
         &mut self,
@@ -317,20 +287,6 @@ impl Builder {
         let dst = prog.new_lvalue(DataFile::Gpr);
         prog[dst].reg.set_id(id);
         self.mk_mov(prog, dst, src, ty)
-    }
-
-    pub fn mk_cvt(
-        &mut self,
-        prog: &mut Program,
-        op: Op,
-        dst_ty: DataType,
-        dst: impl Into<Operand>,
-        src_ty: DataType,
-        src: impl Into<Operand>,
-    ) -> InsnId {
-        let insn = self.mk_op1(prog, op, dst_ty, dst, src);
-        prog[insn].s_type = src_ty;
-        insn
     }
 
     /// Compares `src0` and `src1`. The third operand is a predicate or, for `Slct`, the number that
@@ -469,11 +425,6 @@ impl Builder {
     #[doc(alias = "mkImm")]
     pub fn mk_imm_f64(&mut self, prog: &mut Program, value: f64) -> ValueId {
         prog.new_imm_f64(value)
-    }
-
-    #[doc(alias = "mkImm")]
-    pub fn mk_imm_u64(&mut self, prog: &mut Program, value: u64) -> ValueId {
-        prog.new_imm(DataType::U64, value)
     }
 
     /// Moves an immediate to `dst` or, without one, to a new register that is not in SSA form.

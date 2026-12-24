@@ -164,11 +164,6 @@ impl BitSet {
         self.words[(i / 32) as usize] |= range_mask(i, count);
     }
 
-    #[doc(alias = "clrRange")]
-    pub fn clear_range(&mut self, i: u32, count: u32) {
-        self.words[(i / 32) as usize] &= !range_mask(i, count);
-    }
-
     /// Whether any number of the range is in the set.
     pub fn test_range(&self, i: u32, count: u32) -> bool {
         self.words[(i / 32) as usize] & range_mask(i, count) != 0
@@ -197,13 +192,6 @@ impl BitSet {
         self.words[..words.len()].copy_from_slice(words);
     }
 
-    /// Becomes the union of two sets.
-    pub fn set_or(&mut self, a: &Self, b: &Self) {
-        for ((word, a), b) in self.words_mut().iter_mut().zip(&a.words).zip(&b.words) {
-            *word = a | b;
-        }
-    }
-
     #[doc(alias = "operator|=")]
     pub fn union_with(&mut self, that: &Self) {
         for (word, other) in self.words.iter_mut().zip(that.words()) {
@@ -214,12 +202,6 @@ impl BitSet {
     pub fn and_not(&mut self, that: &Self) {
         for (word, other) in self.words.iter_mut().zip(that.words()) {
             *word &= !other;
-        }
-    }
-
-    pub fn periodic_mask32(&mut self, set: u32, clear: u32) {
-        for word in self.words_mut() {
-            *word = (*word | set) & !clear;
         }
     }
 

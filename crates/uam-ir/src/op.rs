@@ -166,20 +166,6 @@ impl Op {
         }
     }
 
-    /// Whether the components of the result depend on more than the same component of the operands.
-    pub fn is_horizontal(self) -> bool {
-        matches!(
-            self,
-            Self::AllEqual
-                | Self::AnyNequal
-                | Self::Dot
-                | Self::VectorExtract
-                | Self::VectorInsert
-                | Self::UboLoad
-                | Self::Vector
-        )
-    }
-
     /// The sign or the name that the operation has in a readable listing.
     pub fn symbol(self) -> &'static str {
         SYMBOLS[self as usize]
