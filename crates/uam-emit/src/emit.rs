@@ -2,6 +2,8 @@
 // Copyright 2011 Christoph Bumiller
 // Copyright 2014 Red Hat Inc.
 
+use std::fmt;
+
 use uam_nv50::{BlockId, Op, Program};
 
 use crate::encode::encode;
@@ -12,13 +14,24 @@ const WORD: u32 = 8;
 /// A control word is in front of every three instructions.
 const BUNDLE: u32 = 4;
 
+/// The program is empty, or there is no code for one of its instructions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EmitError;
+
+impl fmt::Display for EmitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("no code for the program")
+    }
+}
+
+impl std::error::Error for EmitError {}
+
 /// Makes the code of a program after the register allocation and all passes.
 ///
 /// Each block is put behind the one in front of it, without the jump in between. The facts about
-/// the code are written to [`Program::driver`]. The result is empty if the program has no
-/// instructions, which is an error.
+/// the code are written to [`Program::driver`].
 #[doc(alias = "emitBinary")]
-pub fn emit(prog: &mut Program) -> Vec<u64> {
+pub fn emit(prog: &mut Program) -> Result<Vec<u64>, EmitError> {
     place_blocks(prog);
     schedule(prog);
     make_room_for_control(prog);
@@ -30,7 +43,8 @@ pub fn emit(prog: &mut Program) -> Vec<u64> {
         for id in prog.block_insns(bb) {
             let insn = &prog[id];
             push_control(&mut code, insn.sched);
-            code.push(encode(prog, id, (code.len() as u32 + 1) * WORD));
+            let behind = (code.len() as u32 + 1) * WORD;
+            code.push(encode(prog, id, behind).ok_or(EmitError)?);
             instructions += 1;
             let types = [insn.s_type, insn.d_type];
             fp64 |= types.iter().any(|ty| ty.size() == 8) && types.iter().any(|ty| ty.is_float());
@@ -46,7 +60,10 @@ pub fn emit(prog: &mut Program) -> Vec<u64> {
     info.bin.code_size = prog.bin_size;
     info.bin.instructions = instructions;
     info.bin.num_syms = 1;
-    code
+    if code.is_empty() {
+        return Err(EmitError);
+    }
+    Ok(code)
 }
 
 /// Adds the control of the next instruction, in a new word if necessary.

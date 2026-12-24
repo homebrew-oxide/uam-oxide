@@ -14,18 +14,20 @@ use uam_nv50::{
     CondCode, DataFile, DataType, Insn, InsnId, Modifier, Op, Program, RoundMode, Value, ValueId,
 };
 
-/// Encodes an instruction. `behind` is the address of the next word.
+/// Encodes an instruction, if there is an encoding for its operands. `behind` is the address of the
+/// next word.
 #[doc(alias = "CodeEmitterGM107::emitInstruction")]
-pub fn encode(prog: &Program, id: InsnId, behind: u32) -> u64 {
+pub fn encode(prog: &Program, id: InsnId, behind: u32) -> Option<u64> {
     let mut encoder = Encoder {
         prog,
         id,
         insn: &prog[id],
         behind,
         code: 0,
+        is_valid: true,
     };
     encoder.instruction();
-    encoder.code
+    encoder.is_valid.then_some(encoder.code)
 }
 
 /// The upper halves of the encodings of an operation: its last operand can be a register, in a
@@ -38,6 +40,9 @@ struct Encoder<'a> {
     insn: &'a Insn,
     behind: u32,
     code: u64,
+    /// Not set if an operand is in a file that the instruction cannot read. The original crashes
+    /// or leaves the word as it is in memory.
+    is_valid: bool,
 }
 
 impl<'a> Encoder<'a> {
@@ -305,7 +310,7 @@ impl<'a> Encoder<'a> {
                 self.op(imm);
                 self.short_immediate(s);
             }
-            _ => {}
+            _ => self.is_valid = false,
         }
     }
 
@@ -322,7 +327,7 @@ impl<'a> Encoder<'a> {
                 self.src_gpr(0x27, 1);
                 self.constant(0x22, 2, 2);
             }
-            _ => {}
+            _ => self.is_valid = false,
         }
     }
 

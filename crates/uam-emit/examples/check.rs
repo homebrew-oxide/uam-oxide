@@ -11,7 +11,7 @@ fn main() -> std::process::ExitCode {
         if has_registers {
             check_registers(dump)?;
         }
-        let has_code = dump.has("mir-emit");
+        let has_code = dump.has("mir-opt-post");
         if has_code {
             check_code(dump)?;
         }
@@ -55,7 +55,13 @@ fn without_control(text: &str) -> String {
 
 fn check_code(dump: &Dump) -> Result<(), String> {
     let mut prog = read(dump, "mir-opt-post")?;
-    let mut code = uam_emit::emit(&mut prog);
+    let code = uam_emit::emit(&mut prog);
+    let mut code = match (code, dump.has("mir-emit")) {
+        (Ok(code), true) => code,
+        (Err(_), false) => return Ok(()),
+        (Ok(_), false) => return Err("the original does not make code".to_owned()),
+        (Err(error), true) => return Err(error.to_string()),
+    };
     dump.compare("mir-emit", &prog.write())?;
     dump.compare("info-out", &prog.driver.write())?;
     uam_emit::pad(&mut code);

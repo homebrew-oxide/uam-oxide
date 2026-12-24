@@ -36,7 +36,7 @@ impl Encoder<'_> {
                 self.predicate(0x1d, None);
                 self.predicate(0x27, None);
             }
-            _ => {}
+            _ => self.is_valid = false,
         }
         if to_predicate {
             self.predicate(0x27, None);

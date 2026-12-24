@@ -2,7 +2,7 @@
 
 //! Makes code of small programs.
 
-use uam_emit::{RegAllocError, allocate_registers, emit};
+use uam_emit::{EmitError, RegAllocError, allocate_registers, emit};
 use uam_nv50::{Builder, CondCode, DataFile, DataType, FlowTarget, Op, ProgInfo, Program, ValueId};
 use uam_types::Stage;
 
@@ -71,7 +71,7 @@ fn values_that_do_not_fit_move_to_memory() {
     assert_eq!(local_accesses(&prog, Op::Load), spilled);
     assert_eq!(prog.tls_size as usize, spilled * 4);
     assert!(prog.max_gpr < 64);
-    assert!(!emit(&mut prog).is_empty());
+    assert!(emit(&mut prog).is_ok());
     assert_eq!(prog.driver.bin.tls_space, prog.tls_size);
 }
 
@@ -100,5 +100,17 @@ fn words() {
         0xef5c_0000_0007_ff00, // st s[0x0] $r0
         0xe300_0000_0007_000f, // exit
     ];
-    assert_eq!(emit(&mut prog), expected);
+    assert_eq!(emit(&mut prog).unwrap(), expected);
+}
+
+#[test]
+fn global_memory_needs_an_address() {
+    let (mut prog, mut bld) = program();
+    let value = bld.ssa_gpr(&mut prog);
+    let from = bld.mk_symbol(&mut prog, DataFile::MemoryGlobal, 0, DataType::U32, 16);
+    bld.mk_load(&mut prog, DataType::U32, value, from, None);
+    store(&mut prog, &mut bld, 0, value);
+    exit(&mut prog, &mut bld);
+    allocate_registers(&mut prog).unwrap();
+    assert_eq!(emit(&mut prog), Err(EmitError));
 }

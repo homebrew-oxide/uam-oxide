@@ -13,5 +13,5 @@ mod latency;
 mod regalloc;
 mod sched;
 
-pub use emit::{emit, pad};
+pub use emit::{EmitError, emit, pad};
 pub use regalloc::{RegAllocError, allocate_registers};

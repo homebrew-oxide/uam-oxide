@@ -26,10 +26,12 @@ impl Encoder<'_> {
         self.field(at, 2, self.insn.cache as u32);
     }
 
-    /// Whether the address has 64 bits.
+    /// Whether the address has 64 bits. There has to be a register for it.
     fn wide_address(&mut self, at: u32) {
-        let address = self.indirect(0, 0);
-        self.flag(at, address.is_some_and(|value| value.reg.size == 8));
+        match self.indirect(0, 0) {
+            Some(address) => self.flag(at, address.reg.size == 8),
+            None => self.is_valid = false,
+        }
     }
 
     pub fn ldc(&mut self) {
