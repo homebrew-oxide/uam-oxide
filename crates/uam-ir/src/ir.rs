@@ -427,12 +427,11 @@ impl Assign {
         if swizzled {
             let mut components = [0; 4];
             let mut count = 0;
-            for (i, component) in components.iter_mut().enumerate() {
-                if self.write_mask & 1 << i != 0 {
-                    *component = count;
-                    count += 1;
-                }
+            for i in (0..4).filter(|i| self.write_mask & 1 << i != 0) {
+                components[count] = i;
+                count += 1;
             }
+            let count = count as u8;
             self.wrap_rhs(crate::Mask { components, count });
         }
         self.lhs = lhs;
