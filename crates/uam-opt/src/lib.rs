@@ -10,6 +10,8 @@
 mod algebraic;
 mod array_splitting;
 mod branches;
+mod builtin_variables;
+mod common;
 mod constant_folding;
 mod constant_propagation;
 mod constant_variable;
@@ -33,6 +35,8 @@ mod vector_insert;
 pub use algebraic::do_algebraic;
 pub use array_splitting::optimize_split_arrays;
 pub use branches::{do_if_simplification, opt_conditional_discard, opt_flatten_nested_if_blocks};
+pub use builtin_variables::{optimize_dead_builtin_variables, optimize_shader};
+pub use common::{do_common_optimization, do_common_optimization_with};
 pub use constant_folding::do_constant_folding;
 pub use constant_propagation::do_constant_propagation;
 pub use constant_variable::{do_constant_variable, do_constant_variable_unlinked};
