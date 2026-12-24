@@ -1,0 +1,26 @@
+#version 460
+// The values set in the loop are copies or constant, but only the code generator can tell.
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { vec4 f[8]; ivec4 i[8]; uvec4 u[4]; };
+layout(std430, binding = 1) readonly buffer Values { float values[32]; int numbers[32]; };
+layout(std140, binding = 8) uniform Input { int stop; vec4 x[8]; ivec4 y[8]; };
+void main() {
+    float a = f[7].x * x[0].x, inverse = 1.0 / a, root = sqrt(abs(a) + 1.0);
+    int n = i[7].x * y[0].x;
+    float copy = 1.0, inverse_copy = 2.0, root_copy = 3.0;
+    int number = 4, place = 5, step_ = 6;
+    while (true) {
+        copy = a; inverse_copy = inverse; root_copy = root; number = n; place = 3; step_ = 2;
+        if (stop < 1) break;
+    }
+    f[0] = vec4(min(-copy, -a), max(copy, a), min(abs(copy), abs(a)), max(-copy, a));
+    f[1] = vec4(1.0 / inverse_copy, 1.0 / -inverse_copy, 1.0 / root_copy, 1.0 / abs(inverse_copy));
+    f[2] = vec4(clamp(min(-copy, -a), 0.0, 1.0), copy - a, copy * -a, copy / a);
+    f[3] = x[place] + x[place + step_] + vec4(values[place], values[place + n], values[place * 4 + step_], values[(n << step_) + place]);
+    i[0] = ivec4(min(-number, -n), max(number, n), number & n, number | n);
+    i[1] = ivec4(number ^ n, number - n, int(number < n), int(number == n));
+    i[2] = y[place] + y[n + place] + ivec4(numbers[place], numbers[n - place], numbers[step_], numbers[(n - step_) * 4]);
+    i[3] = ivec4(number > 3 && n > 3, number > 3 || a > 3.0, (n > 3) != (copy > 2.0), a > 1.0 ? number : n);
+    u[0] = uvec4(uint(copy) & uint(a), ~uint(number) & ~uint(n), uint(floor(copy)), uint(ceil(a)));
+    f[4] = vec4(ceil(copy) + floor(a), roundEven(copy), float(int(trunc(a))), float(int(ceil(copy))));
+}
