@@ -103,6 +103,7 @@ The files, messages and exit codes match those of uam 1.1.0 byte for byte, with 
 | Arrays with a dynamic index and more than about 32,768 elements | An error message. The original compiles them to wrong code |
 | Shaders that become very large, by calls of functions, unrolled loops or copies of arrays | An error message before the memory is full. The original can need many gigabytes or crash |
 | A constant index far outside of an array of inputs or outputs | The first input or output, or an error message. The original uses memory that belongs to something else |
+| 64-bit vertex inputs with a swizzle such as `a.wzyx` | The code is right. The original can read something that is not an input |
 | Loops or `switch` nested deeper than about 20 levels | They compile. The time that the original needs doubles with each level |
 | Some shaders with branches | The result is always the same. The original reads memory that it has not set, so one delay in the code can change from run to run |
 
