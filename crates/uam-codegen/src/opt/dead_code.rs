@@ -3,7 +3,7 @@
 
 //! Removes what nothing uses.
 
-use uam_nv50::{CacheMode, DataType, InsnId, Op, Program, ValueId, sub_op};
+use uam_nv50::{CacheMode, DataFile, DataType, InsnId, Op, Program, ValueId, sub_op};
 
 use super::def_uses;
 
@@ -112,6 +112,13 @@ fn split_load(prog: &mut Program, load: InsnId) {
     set_load(prog, load, address, first_size, &first);
     if !second.is_empty() {
         let other = prog.clone_insn(load);
+        if file == DataFile::MemoryGlobal {
+            // A copy does not know its address register. The original crashes later because of
+            // that. For other memory it goes on and loads from the wrong address.
+            let address = prog[load].indirect(0, 0);
+            prog[other].src_mut(0).indirect = prog[load].src_ref(0).indirect;
+            prog.set_indirect(other, 0, 0, address);
+        }
         set_load(prog, other, second_address, second_size, &second);
         prog.insert_after(load, other);
     }
