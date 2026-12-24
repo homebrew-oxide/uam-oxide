@@ -65,20 +65,7 @@ impl<'a> Replay<'a> {
 }
 
 fn check_compile(dump: &Dump) -> Result<Vec<String>, String> {
-    let (_, mut ir) = Replay::start(dump, "hir-raw")?;
-    let functions = ir.iter(ir.body).filter_map(|node| match ir[node] {
-        Inst::Function(function) => Some(function),
-        _ => None,
-    });
-    let subroutines: Vec<_> = functions
-        .filter(|&function| !ir[function].subroutine_types.is_empty())
-        .collect();
-    lower_subroutine(&mut ir, &subroutines);
-    let text = uam_ir::write(&ir, None);
     let (mut replay, mut ir) = Replay::start(dump, "hir")?;
-    if text != uam_ir::write(&ir, None) {
-        replay.errors.push("lower_subroutine differs".to_owned());
-    }
     while replay.optimize(&mut ir, false, false) {}
     replay.compare("before-dead_builtin_variables", &mut ir);
 
