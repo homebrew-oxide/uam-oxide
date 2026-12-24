@@ -13,7 +13,9 @@ use uam_types::{BaseType, Stage, Type};
 
 use crate::explicit::varying_type;
 use crate::order::sort;
-use crate::resource::{Part, PartCounter, ResourceVisitor, visit_variable, visit_variable_as};
+use crate::resource::{
+    Part, PartCounter, ResourceVisitor, visit_variable, visit_variable_as, visited_type,
+};
 use crate::{Log, Program, frag_data, globals};
 
 /// `None` behind an error that stops the linker.
@@ -76,8 +78,8 @@ fn reserved(program: &Program, mode: VarMode) -> u64 {
     slots
 }
 
-fn align(components: u32) -> u32 {
-    components.wrapping_add(3) & !3
+fn align(components: u64) -> u64 {
+    components.next_multiple_of(4)
 }
 
 /// Gives the variables of one direction a location if they have none.
@@ -88,7 +90,7 @@ fn assign_locations(
     names: Vec<String>,
     log: &mut Log,
 ) -> Option<Vec<Captured>> {
-    const END: u32 = MAX_VARYING * 4;
+    const END: u64 = MAX_VARYING as u64 * 4;
     let reserved = reserved(program, mode);
     let ir = &mut program.ir;
     sort_variables(ir, mode);
@@ -108,22 +110,22 @@ fn assign_locations(
     for var in matches {
         let var = &mut ir[var];
         let slots = varying_type(var, program.stage).count_attribute_slots(false);
-        let components = slots.wrapping_mul(4);
+        let components = 4 * u64::from(slots);
         let location = if var.data.patch {
             &mut next_patch
         } else {
             &mut next
         };
         *location = align(*location);
-        let mut last = location.wrapping_add(components).wrapping_sub(1);
+        let mut last = (*location + components).wrapping_sub(1);
         while last < END {
-            let count = (last / 4).wrapping_sub(*location / 4).wrapping_add(1);
-            let slots = (1u64.wrapping_shl(count) - 1) << (*location / 4);
+            let count = last / 4 + 1 - *location / 4;
+            let slots = ((1u64 << count) - 1) << (*location / 4);
             if reserved & slots == 0 {
                 break;
             }
-            *location = align(location.wrapping_add(1));
-            last = location.wrapping_add(components).wrapping_sub(1);
+            *location = align(*location + 1);
+            last = (*location + components).wrapping_sub(1);
         }
         if !var.data.patch && last >= END {
             log.error(&format!(
@@ -162,18 +164,24 @@ impl ResourceVisitor for Names {
 fn captured_names(program: &Program, log: &mut Log) -> Option<Vec<String>> {
     /// More than this are too many outputs in any case.
     const MAX: u64 = 1 << 16;
-    let ir = &program.ir;
+    let outputs = || globals(&program.ir, VarMode::ShaderOut).map(|var| &program.ir[var]);
+    let mut names = Vec::new();
+    if !outputs().any(|var| var.data.explicit_xfb_offset) {
+        return Some(names);
+    }
+    // All outputs are visited to find the captured ones.
     let mut counter = PartCounter::default();
     let mut count = 0u64;
-    let mut names = Vec::new();
-    for var in globals(ir, VarMode::ShaderOut).map(|var| &ir[var]) {
-        if !var.data.explicit_xfb_offset || var.ty.varying_count() == 0 {
-            continue;
-        }
-        count = count.saturating_add(counter.count(var.ty));
+    for var in outputs() {
+        count = count.saturating_add(counter.count(visited_type(var)));
         if count > MAX {
             log.error(&format!("output `{}' is too large\n", var.name()));
             return None;
+        }
+    }
+    for var in outputs() {
+        if !var.data.explicit_xfb_offset || var.ty.varying_count() == 0 {
+            continue;
         }
         let mut parts = Names::default();
         visit_variable(&mut parts, var);
@@ -209,10 +217,7 @@ fn find_captured(program: &mut Program, names: Vec<String>, log: &mut Log) -> Op
     if !names.is_empty() && !(program.is_es && program.stage == Stage::TessCtrl) {
         for id in globals(&program.ir, VarMode::ShaderOut) {
             let var = &program.ir[id];
-            let block = var
-                .interface_type()
-                .filter(|_| var.data.from_named_ifc_block);
-            let mut ty = block.unwrap_or(var.ty);
+            let mut ty = visited_type(var);
             if program.stage == Stage::TessCtrl && !var.data.patch {
                 ty = ty.element().unwrap_or(ty);
             }

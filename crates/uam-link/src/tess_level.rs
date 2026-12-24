@@ -61,9 +61,10 @@ impl Lower {
         assign.lhs = vector;
     }
 
-    /// Splits an assignment of a whole array. The new assignments stand in front of `node`.
-    fn split(&mut self, ir: &mut Ir, node: NodeId, assign: &Assign) {
-        for i in 0..assign.lhs.ty().length {
+    /// Splits an assignment of the whole array behind `vector`. The new assignments stand in front
+    /// of `node`.
+    fn split(&mut self, ir: &mut Ir, node: NodeId, assign: &Assign, vector: VarId) {
+        for i in 0..ir[vector].ty.vector_elements {
             let element = |value: &Rvalue| Rvalue::index(value.clone(), i as i32);
             let mut rhs = element(&assign.rhs);
             self.replace(ir, &mut rhs, At::read(node));
@@ -144,8 +145,9 @@ impl VisitorMut for Lower {
         }
         replace_in_inst(self, ir, node, inst);
         if let Inst::Assign(assign) = inst {
-            if self.vector(&assign.lhs).is_some() || self.vector(&assign.rhs).is_some() {
-                self.split(ir, node, assign);
+            let vector = self.vector(&assign.lhs);
+            if let Some(vector) = vector.or_else(|| self.vector(&assign.rhs)) {
+                self.split(ir, node, assign, vector);
             } else {
                 self.replace(ir, &mut assign.lhs, At::read(node));
                 Self::fix_lhs(ir, assign);

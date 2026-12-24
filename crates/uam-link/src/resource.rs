@@ -52,10 +52,14 @@ pub fn visit_type(v: &mut (impl ResourceVisitor + ?Sized), ty: Type, name: &str)
 
 /// Visits the parts of a global variable.
 pub fn visit_variable(v: &mut (impl ResourceVisitor + ?Sized), var: &Variable) {
-    let block = var
-        .interface_type()
-        .filter(|_| var.data.from_named_ifc_block);
-    visit_variable_as(v, var, block.unwrap_or(var.ty));
+    visit_variable_as(v, var, visited_type(var));
+}
+
+/// The type that [`visit_variable`] visits. A variable that was a member of a block with a name
+/// stands for the whole block.
+pub(crate) fn visited_type(var: &Variable) -> Type {
+    let block = var.interface_type();
+    { block.filter(|_| var.data.from_named_ifc_block) }.unwrap_or(var.ty)
 }
 
 /// Visits the parts of a global variable as if it had another type. Structures and arrays of arrays
