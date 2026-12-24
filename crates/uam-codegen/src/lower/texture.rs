@@ -162,7 +162,7 @@ impl Lowering<'_> {
                         if m % 2 == 0 && c == 0 {
                             self.mov(packed, offset);
                         } else {
-                            let field = 0x800 | (m * 16 + c * 8) as u32 % 32;
+                            let field = 0x800 | ((m * 16 + c * 8) as u32 % 32);
                             self.op3(Op::Insbf, U32, packed, offset, field, packed);
                         }
                     }
@@ -621,7 +621,7 @@ impl Lowering<'_> {
                 }
                 _ => {
                     let word = words[at as usize / 32];
-                    self.op2(Op::Extbf, U32, dst, word, at % 32 | size << 8);
+                    self.op2(Op::Extbf, U32, dst, word, (at % 32) | (size << 8));
                     if matches!(ty, ImgType::Unorm | ImgType::Snorm) {
                         self.cvt(F32, dst, s_type, dst);
                     }

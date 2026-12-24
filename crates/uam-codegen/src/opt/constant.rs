@@ -103,9 +103,9 @@ fn extract(value: u32, field: u32, signed: bool) -> u32 {
 
 fn multiply_high(ty: DataType, a: &Storage, b: &Storage) -> u32 {
     if ty == S32 {
-        (i64::from(a.s32()) * i64::from(b.s32()) >> 32) as u32
+        ((i64::from(a.s32()) * i64::from(b.s32())) >> 32) as u32
     } else {
-        (u64::from(a.u32()) * u64::from(b.u32()) >> 32) as u32
+        ((u64::from(a.u32()) * u64::from(b.u32())) >> 32) as u32
     }
 }
 
