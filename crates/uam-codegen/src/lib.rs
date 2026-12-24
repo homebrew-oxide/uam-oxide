@@ -13,12 +13,14 @@ mod build;
 mod convert;
 mod lower;
 mod scan;
+mod ssa;
 mod tables;
 
 use std::fmt;
 
 pub use convert::from_tgsi;
 pub use lower::legalize_pre_ssa;
+pub use ssa::convert_to_ssa;
 use uam_tgsi::Opcode;
 
 /// Why a program cannot be compiled.

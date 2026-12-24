@@ -28,6 +28,8 @@ fn check(dump: &Dump) -> Result<bool, String> {
     prog.parse_driver_info();
     uam_codegen::legalize_pre_ssa(&mut prog);
     compare(dump, "mir-legal-pre", &prog)?;
+    uam_codegen::convert_to_ssa(&mut prog);
+    compare(dump, "mir-ssa", &prog)?;
     Ok(true)
 }
 
