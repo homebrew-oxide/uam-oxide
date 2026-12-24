@@ -9,9 +9,21 @@ use uam_types::Type;
 ///
 /// The original can also remove `continue` and `break`, which is not switched on.
 pub fn do_lower_jumps(ir: &mut Ir) -> bool {
+    lower_jumps(ir, false)
+}
+
+/// Gives `main` one end, so that instructions can be added there.
+pub fn lower_main_returns(ir: &mut Ir) {
+    lower_jumps(ir, true);
+}
+
+fn lower_jumps(ir: &mut Ir, only_main: bool) -> bool {
     let mut progress = false;
     loop {
-        let mut v = LowerJumps::default();
+        let mut v = LowerJumps {
+            only_main,
+            ..LowerJumps::default()
+        };
         for node in ir.nodes(ir.body) {
             v.visit(ir, node);
         }
@@ -74,6 +86,8 @@ struct Function {
 
 #[derive(Default)]
 struct LowerJumps {
+    /// Leaves all jumps in place except each `return` of `main`.
+    only_main: bool,
     progress: bool,
     function: Function,
     innermost: Loop,
@@ -209,7 +223,8 @@ impl LowerJumps {
                 Some(_) => blocks[i].min_strength,
                 None => Strength::None,
             });
-            if strengths[0] == strengths[1]
+            if !self.only_main
+                && strengths[0] == strengths[1]
                 && let [Some(a), Some(b)] = *jumps
             {
                 let jump = match strengths[0] {
@@ -267,6 +282,7 @@ impl LowerJumps {
 
             // A jump can stand behind the `if` when the other branch does not get there.
             let move_out = (0..2)
+                .filter(|_| !self.only_main)
                 .find(|&i| jumps[i].is_some() && blocks[1 - i].min_strength >= Strength::Continue);
             if let Some(i) = move_out
                 && let Some(jump) = jumps[i]
@@ -372,7 +388,7 @@ impl LowerJumps {
         let body = ir[sig].body;
         self.function = Function {
             sig: Some(sig),
-            lower_return: ir.function_name(sig) != "main",
+            lower_return: (ir.function_name(sig) == "main") == self.only_main,
             ..Function::default()
         };
         self.innermost = Loop {

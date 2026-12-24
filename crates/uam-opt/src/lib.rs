@@ -9,6 +9,7 @@
 
 mod algebraic;
 mod array_splitting;
+mod blend;
 mod blocks;
 mod branches;
 mod buffer_access;
@@ -33,6 +34,7 @@ mod loop_unroll;
 mod lower_jumps;
 mod matrix;
 mod minmax;
+mod neg_to_sub;
 mod output_reads;
 mod packing;
 mod quadop_vector;
@@ -48,6 +50,7 @@ mod vector_insert;
 
 pub use algebraic::do_algebraic;
 pub use array_splitting::optimize_split_arrays;
+pub use blend::lower_blend_equation_advanced;
 pub use blocks::lower_ubo_reference;
 pub use branches::{do_if_simplification, opt_conditional_discard, opt_flatten_nested_if_blocks};
 pub use builtin_variables::{optimize_dead_builtin_variables, optimize_shader};
@@ -69,6 +72,7 @@ pub use invariance::propagate_invariance;
 pub use lower_jumps::do_lower_jumps;
 pub use matrix::do_mat_op_to_vec;
 pub use minmax::do_minmax_prune;
+pub use neg_to_sub::add_neg_to_sub;
 pub use output_reads::lower_output_reads;
 pub use packing::lower_packing_builtins;
 pub use quadop_vector::{lower_noise, lower_quadop_vector};

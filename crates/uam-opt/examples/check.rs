@@ -127,6 +127,8 @@ fn check_lower(dump: &Dump) -> Result<Vec<String>, String> {
     replay.compare("st-lower_packing_builtins", &mut ir);
     do_mat_op_to_vec(&mut ir);
     replay.compare("st-do_mat_op_to_vec", &mut ir);
+    let compiled = uam_ir::read(&dump.text("compiled")?, stage).map_err(|e| e.to_string())?;
+    lower_blend_equation_advanced(&mut ir, compiled.blend_support);
     lower_instructions(&mut ir, Lower::Missing);
     replay.compare("st-lower_instructions", &mut ir);
     do_vec_index_to_cond_assign(&mut ir);
