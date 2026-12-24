@@ -4,23 +4,19 @@
 //! Textures, images, buffers and interpolation.
 
 use uam_nv50::{
-    CacheMode, DataType, InsnId, Op, SysVal, Tex, TexQuery, TexTarget, ValueId, interp, sub_op,
+    CacheMode, DataType, InsnId, Op, SysVal, TexQuery, TexTarget, ValueId, interp, sub_op,
 };
 use uam_tgsi::{File, Indirect, Opcode, Src};
 use uam_types::Stage;
 
 use super::{Channels, Converter, channels};
+use crate::build::Build;
 use crate::{Error, tables};
 
 /// An operand and its component.
 type Component = (usize, usize);
 
 impl Converter<'_> {
-    fn tex(&mut self, insn: InsnId) -> &mut Tex {
-        let tex = self.prog[insn].tex_mut();
-        &mut tex.expect("the instruction was made for a texture").tex
-    }
-
     fn texture_target(&self) -> TexTarget {
         let texture = self.insn.texture.as_ref();
         texture.map_or(TexTarget::D2, |t| tables::tex_target(t.target))
@@ -548,15 +544,8 @@ impl Converter<'_> {
                     self.cvt(DataType::S32, value, F32, value);
                 }
                 let place = self.scratch();
-                let field = self.imm(0x1010);
-                self.op3(
-                    Op::Insbf,
-                    DataType::U32,
-                    place,
-                    offsets[1],
-                    field,
-                    offsets[0],
-                );
+                let [x, y] = offsets;
+                self.op3(Op::Insbf, DataType::U32, place, y, 0x1010, x);
                 mode |= interp::OFFSET;
                 offset = Some(place);
             }
@@ -566,7 +555,7 @@ impl Converter<'_> {
             w = self.frag_w;
             if let Some(offset) = offset {
                 let value = self.ssa();
-                let position = self.bld.mk_sysval(self.prog, SysVal::Position, 3);
+                let position = self.sysval(SysVal::Position, 3);
                 self.op2(Op::Rdsv, F32, value, position, offset);
                 self.op1(Op::Rcp, F32, value, value);
                 w = Some(value);

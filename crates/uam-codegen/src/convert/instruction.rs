@@ -9,6 +9,7 @@ use uam_tgsi::{File, Opcode, membar};
 use uam_types::Stage;
 
 use super::{Channels, Converter, channels};
+use crate::build::Build;
 use crate::{Error, tables};
 
 const UNBALANCED: Error = Error::Malformed("a branch or loop does not have both ends");
@@ -194,8 +195,8 @@ impl Converter<'_> {
                 for (c, dst) in channels(dst) {
                     let src = self.fetch(0, c)?;
                     let (above, below) = (self.scratch(), self.scratch());
-                    self.set(CondCode::GT, [s_type; 2], above, [src, self.zero]);
-                    self.set(CondCode::LT, [s_type; 2], below, [src, self.zero]);
+                    self.set(CondCode::GT, [s_type; 2], above, src, self.zero);
+                    self.set(CondCode::LT, [s_type; 2], below, src, self.zero);
                     if s_type == F32 {
                         self.op2(Op::Sub, F32, dst, above, below);
                     } else {
@@ -253,14 +254,14 @@ impl Converter<'_> {
                 for (c, dst) in channels(dst) {
                     let a = self.fetch(0, c)?;
                     let b = self.fetch(1, c)?;
-                    self.set(cc, [d_type, s_type], dst, [a, b]);
+                    self.set(cc, [d_type, s_type], dst, a, b);
                 }
             }
             T::VoteAll | T::VoteAny | T::VoteEq => {
                 let predicate = self.prog.new_lvalue(DataFile::Predicate);
                 for (c, dst) in channels(dst) {
                     let src = self.fetch(0, c)?;
-                    self.set(CondCode::NE, [U32; 2], predicate, [src, self.zero]);
+                    self.set(CondCode::NE, [U32; 2], predicate, src, self.zero);
                     let vote = self.op1(op, d_type, predicate, predicate);
                     self.prog[vote].sub_op = match opcode {
                         T::VoteAll => sub_op::VOTE_ALL,
@@ -279,7 +280,7 @@ impl Converter<'_> {
                     } else {
                         let predicate = self.prog.new_lvalue(DataFile::Predicate);
                         let src = self.fetch(0, 0)?;
-                        self.set(CondCode::NE, [U32; 2], predicate, [src, self.zero]);
+                        self.set(CondCode::NE, [U32; 2], predicate, src, self.zero);
                         predicate
                     };
                     let vote = self.op1(op, U32, dst[0], condition);
@@ -297,8 +298,7 @@ impl Converter<'_> {
                 };
                 for (c, dst) in channels(dst) {
                     let src = self.fetch(0, c)?;
-                    let mask = self.imm(0x1f);
-                    let insn = self.op3(op, d_type, dst, src, lane, mask);
+                    let insn = self.op3(op, d_type, dst, src, lane, 0x1f);
                     self.prog[insn].sub_op = sub_op::SHFL_IDX;
                 }
             }
@@ -312,7 +312,7 @@ impl Converter<'_> {
                     }
                     done |= 1 << swizzle;
                     let src = self.fetch(0, c)?;
-                    self.set(CondCode::LT, [F32; 2], predicate, [src, self.zero]);
+                    self.set(CondCode::LT, [F32; 2], predicate, src, self.zero);
                     let insn = self.op0(Op::Discard);
                     self.prog.set_predicate(insn, CondCode::P, predicate);
                 }
@@ -349,8 +349,7 @@ impl Converter<'_> {
                     self.cvt(DataType::F16, half, F32, src);
                 }
                 for (_, dst) in channels(dst) {
-                    let field = self.imm(0x1010);
-                    self.op3(Op::Insbf, U32, dst, halves[1], field, halves[0]);
+                    self.op3(Op::Insbf, U32, dst, halves[1], 0x1010, halves[0]);
                 }
             }
             T::Up2h => {
@@ -375,7 +374,6 @@ impl Converter<'_> {
                 if stream != 0 && op == Op::Restart || self.driver().geometry.max_vertices == 0 {
                     return Ok(());
                 }
-                let stream = self.imm(stream);
                 let insn = self.op1(op, U32, None, stream);
                 self.prog[insn].fixed = true;
             }
@@ -392,8 +390,7 @@ impl Converter<'_> {
             T::Load => self.load(dst)?,
             T::Store => self.store_memory()?,
             T::Barrier => {
-                let zero = self.imm(0);
-                let insn = self.op2(Op::Bar, U32, None, zero, zero);
+                let insn = self.op2(Op::Bar, U32, None, 0, 0);
                 self.prog[insn].fixed = true;
                 self.prog[insn].sub_op = sub_op::BAR_SYNC;
             }
@@ -420,8 +417,7 @@ impl Converter<'_> {
                     } else {
                         let offset = self.fetch(1, c)?;
                         let bits = self.fetch(2, c)?;
-                        let place = self.imm(0x808);
-                        self.op3(Op::Insbf, U32, field, bits, place, offset);
+                        self.op3(Op::Insbf, U32, field, bits, 0x808, offset);
                     }
                     self.op2(Op::Extbf, d_type, dst, src, field);
                 }
@@ -433,8 +429,7 @@ impl Converter<'_> {
                     let offset = self.fetch(2, c)?;
                     let bits = self.fetch(3, c)?;
                     let field = self.scratch();
-                    let place = self.imm(0x808);
-                    self.op3(Op::Insbf, U32, field, bits, place, offset);
+                    self.op3(Op::Insbf, U32, field, bits, 0x808, offset);
                     self.op3(Op::Insbf, U32, dst, insert, field, base);
                 }
             }
@@ -575,7 +570,7 @@ impl Converter<'_> {
                     let srcs = [self.ssa_wide(), self.ssa_wide()];
                     self.merge(srcs[0], 0, i * 2)?;
                     self.merge(srcs[1], 1, i * 2)?;
-                    self.set(cc, [d_type, s_type], dst, srcs);
+                    self.set(cc, [d_type, s_type], dst, srcs[0], srcs[1]);
                 }
             }
             T::U64min | T::U64max | T::I64min | T::I64max => {
@@ -643,8 +638,8 @@ impl Converter<'_> {
                     self.merge(src, 0, c)?;
                     let (above, below) = (self.scratch(), self.scratch());
                     let types = [F32, DataType::F64];
-                    self.set(CondCode::GT, types, above, [src, self.zero]);
-                    self.set(CondCode::LT, types, below, [src, self.zero]);
+                    self.set(CondCode::GT, types, above, src, self.zero);
+                    self.set(CondCode::LT, types, below, src, self.zero);
                     self.op2(Op::Sub, F32, sign, above, below);
                     self.cvt(DataType::F64, value, F32, sign);
                     self.split(dst, c, value);
@@ -656,8 +651,8 @@ impl Converter<'_> {
                     self.merge(src, 0, c)?;
                     let (above, below) = (self.scratch(), self.scratch());
                     let types = [DataType::U32, DataType::S64];
-                    self.set(CondCode::GT, types, above, [src, self.zero]);
-                    self.set(CondCode::LT, types, below, [src, self.zero]);
+                    self.set(CondCode::GT, types, above, src, self.zero);
+                    self.set(CondCode::LT, types, below, src, self.zero);
                     self.op2(Op::Sub, S32, dst[c], below, above);
                     let shift = self.load_imm(31);
                     self.op2(Op::Shr, S32, dst[c + 1], dst[c], shift);
@@ -666,10 +661,6 @@ impl Converter<'_> {
             _ => return Err(Error::Unsupported(opcode)),
         }
         Ok(())
-    }
-
-    fn op0(&mut self, op: Op) -> InsnId {
-        self.bld.mk_op(self.prog, op, DataType::None, None)
     }
 
     /// Copies a value to all components of the result.
@@ -700,16 +691,14 @@ impl Converter<'_> {
     }
 
     fn reverse_bits(&mut self, dst: ValueId, src: ValueId) {
-        let all = self.imm(0x2000);
-        let insn = self.op2(Op::Extbf, DataType::U32, dst, src, all);
+        let insn = self.op2(Op::Extbf, DataType::U32, dst, src, 0x2000);
         self.prog[insn].sub_op = sub_op::EXTBF_REV;
     }
 
     /// The number of the first active thread.
     fn first_lane(&mut self) -> ValueId {
         let value = self.scratch();
-        let one = self.imm(1);
-        let vote = self.op1(Op::Vote, DataType::U32, value, one);
+        let vote = self.op1(Op::Vote, DataType::U32, value, 1);
         self.prog[vote].sub_op = sub_op::VOTE_ANY;
         self.reverse_bits(value, value);
         let find = self.op1(Op::Bfind, DataType::U32, value, value);

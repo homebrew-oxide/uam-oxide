@@ -9,13 +9,16 @@
 
 #![forbid(unsafe_code)]
 
+mod build;
 mod convert;
+mod lower;
 mod scan;
 mod tables;
 
 use std::fmt;
 
 pub use convert::from_tgsi;
+pub use lower::legalize_pre_ssa;
 use uam_tgsi::Opcode;
 
 /// Why a program cannot be compiled.

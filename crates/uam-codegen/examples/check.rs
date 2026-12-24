@@ -5,7 +5,7 @@
 use std::process::ExitCode;
 
 use uam_check::Dump;
-use uam_nv50::ProgInfo;
+use uam_nv50::{ProgInfo, Program};
 
 fn main() -> ExitCode {
     uam_check::main(check)
@@ -22,10 +22,18 @@ fn check(dump: &Dump) -> Result<bool, String> {
         vertex_locations: params.vertex_locations,
         ..ProgInfo::read(&dump.text("info-in")?).map_err(error)?
     };
-    let prog = uam_codegen::from_tgsi(&tgsi, info).map_err(|e| e.to_string())?;
+    let mut prog = uam_codegen::from_tgsi(&tgsi, info).map_err(|e| e.to_string())?;
     dump.compare("info-scan", &prog.driver.write())?;
-    dump.compare("mir-tgsi", &prog.write())?;
+    compare(dump, "mir-tgsi", &prog)?;
+    prog.parse_driver_info();
+    uam_codegen::legalize_pre_ssa(&mut prog);
+    compare(dump, "mir-legal-pre", &prog)?;
     Ok(true)
+}
+
+/// Compares without what the original leaves uninitialized in new instructions.
+fn compare(dump: &Dump, name: &str, prog: &Program) -> Result<(), String> {
+    dump.compare_without(name, &prog.write(), &["serial", "sched"])
 }
 
 fn words(dump: &Dump) -> Result<Vec<u32>, String> {

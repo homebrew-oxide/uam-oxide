@@ -13,6 +13,7 @@ use uam_nv50::{
 use uam_tgsi::{Dst, File, Indirect, Instruction, MemoryType, Semantic, Src};
 use uam_types::Stage;
 
+use crate::build::Build;
 use crate::scan::Source;
 use crate::{Error, tables};
 
@@ -70,19 +71,10 @@ struct Converter<'a> {
     breaks: Vec<BlockId>,
 }
 
-/// `$self.op1(op, ty, dst, src)` and the like, short for the functions of [`Builder`].
-macro_rules! builders {
-    ($($name:ident = $builder:ident($($arg:ident),*);)*) => {$(
-        fn $name(
-            &mut self,
-            op: Op,
-            ty: DataType,
-            dst: impl Into<Option<ValueId>>,
-            $($arg: impl Into<Option<ValueId>>),*
-        ) -> InsnId {
-            self.bld.$builder(self.prog, op, ty, dst, $($arg),*)
-        }
-    )*};
+impl Build for Converter<'_> {
+    fn parts(&mut self) -> (&mut Program, &mut Builder) {
+        (self.prog, &mut self.bld)
+    }
 }
 
 impl<'a> Converter<'a> {
@@ -135,7 +127,7 @@ impl<'a> Converter<'a> {
                 self.out_base = Some(base);
             }
             Stage::Fragment => {
-                let position = self.bld.mk_sysval(self.prog, SysVal::Position, 3);
+                let position = self.sysval(SysVal::Position, 3);
                 let w = self.ssa();
                 self.op1(Op::Rdsv, DataType::F32, w, position);
                 self.op1(Op::Rcp, DataType::F32, w, w);
@@ -159,62 +151,6 @@ impl<'a> Converter<'a> {
         &self.prog.driver
     }
 
-    fn scratch(&mut self) -> ValueId {
-        self.bld.scratch(self.prog, 4, DataFile::Gpr)
-    }
-
-    fn ssa(&mut self) -> ValueId {
-        self.bld.ssa_gpr(self.prog)
-    }
-
-    fn ssa_wide(&mut self) -> ValueId {
-        self.bld.ssa(self.prog, 8, DataFile::Gpr)
-    }
-
-    fn imm(&mut self, value: u32) -> ValueId {
-        self.bld.mk_imm(self.prog, value)
-    }
-
-    fn load_imm(&mut self, value: u32) -> ValueId {
-        self.bld.load_imm(self.prog, None, value)
-    }
-
-    fn load_imm_f32(&mut self, value: f32) -> ValueId {
-        self.bld.load_imm_f32(self.prog, None, value)
-    }
-
-    builders! {
-        op1 = mk_op1(a);
-        op2 = mk_op2(a, b);
-        op3 = mk_op3(a, b, c);
-    }
-
-    fn mov(&mut self, dst: impl Into<Option<ValueId>>, src: ValueId) -> InsnId {
-        self.op1(Op::Mov, DataType::U32, dst, src)
-    }
-
-    fn cvt(
-        &mut self,
-        d_type: DataType,
-        dst: impl Into<Option<ValueId>>,
-        s_type: DataType,
-        src: ValueId,
-    ) -> InsnId {
-        let bld = &mut self.bld;
-        bld.mk_cvt(self.prog, Op::Cvt, d_type, dst, s_type, src)
-    }
-
-    fn set(
-        &mut self,
-        cc: CondCode,
-        [d_type, s_type]: [DataType; 2],
-        dst: ValueId,
-        [a, b]: [ValueId; 2],
-    ) -> InsnId {
-        let bld = &mut self.bld;
-        bld.mk_cmp(self.prog, Op::Set, cc, d_type, dst, s_type, a, b, None)
-    }
-
     fn select(
         &mut self,
         cc: CondCode,
@@ -228,7 +164,7 @@ impl<'a> Converter<'a> {
 
     fn read_sysval(&mut self, sv: SysVal, ty: DataType) -> ValueId {
         let dst = self.ssa();
-        let symbol = self.bld.mk_sysval(self.prog, sv, 0);
+        let symbol = self.sysval(sv, 0);
         self.op1(Op::Rdsv, ty, dst, symbol);
         dst
     }
@@ -356,8 +292,7 @@ impl<'a> Converter<'a> {
         }
         let rel = rel.map(|rel| self.fetch_indirect(rel)).transpose()?;
         let base = self.bld.ssa(self.prog, 4, DataFile::Address);
-        let index = self.imm(index as i32 as u32);
-        self.op2(Op::Pfetch, DataType::U32, base, index, rel);
+        self.op2(Op::Pfetch, DataType::U32, base, index as i32 as u32, rel);
         self.vertices[s] = Some(base);
         Ok(base)
     }
@@ -432,8 +367,7 @@ impl<'a> Converter<'a> {
     fn shift_address(&mut self, index: Option<ValueId>) -> Option<ValueId> {
         let index = index?;
         let address = self.bld.ssa(self.prog, 4, DataFile::Address);
-        let four = self.imm(4);
-        self.op2(Op::Shl, DataType::U32, address, index, four);
+        self.op2(Op::Shl, DataType::U32, address, index, 4);
         Some(address)
     }
 
