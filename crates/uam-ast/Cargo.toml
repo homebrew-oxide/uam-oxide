@@ -1,0 +1,13 @@
+[package]
+name = "uam-ast"
+description = "Syntax tree of GLSL for uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-types.workspace = true
+
+[lints]
+workspace = true
