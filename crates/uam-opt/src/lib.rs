@@ -19,6 +19,8 @@ mod dead_functions;
 mod inline;
 mod instructions;
 mod invariance;
+mod loop_analysis;
+mod loop_unroll;
 mod lower_jumps;
 mod minmax;
 mod rebalance;
