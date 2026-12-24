@@ -82,7 +82,7 @@ impl Rvalue {
                     return None;
                 };
                 let mut values = [0; 16];
-                let first = (index as usize).saturating_mul(rows);
+                let first = index.wrapping_mul(rows as u32) as usize;
                 for (to, from) in values[..rows]
                     .iter_mut()
                     .zip(array.values.iter().skip(first))
