@@ -659,6 +659,8 @@ impl Converter<'_> {
                     self.op2(Op::Shr, S32, dst[c + 1], dst[c], shift);
                 }
             }
+            // The original has no code for these and does not say so. The handle is undefined.
+            T::Samp2hnd | T::Img2hnd => {}
             _ => return Err(Error::Unsupported(opcode)),
         }
         Ok(())
