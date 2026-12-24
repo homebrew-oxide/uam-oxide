@@ -636,10 +636,12 @@ impl AstReader {
                 "offset" => q.offset = expr(items.item()?)?,
                 "vertices" => q.vertices = layout(items.item()?)?,
                 "out_xfb_stride" => {
-                    *slot(&mut q.out_xfb_stride, items.number()?)? = layout(items.item()?)?;
+                    let index = items.number()?;
+                    *slot(&mut q.out_xfb_stride, index)? = layout(items.item()?)?;
                 }
                 "local_size" => {
-                    *slot(&mut q.local_size, items.number()?)? = layout(items.item()?)?;
+                    let index = items.number()?;
+                    *slot(&mut q.local_size, index)? = layout(items.item()?)?;
                 }
                 "subroutine_list" => {
                     let (loc, items) = open(entry)?;
