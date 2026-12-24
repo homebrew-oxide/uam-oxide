@@ -20,38 +20,7 @@ const COMPUTE_CALL_STACK: u32 = 0x800;
 const CODE_OFFSET: usize = 0x80;
 const PADDING: &[u8] = b"lol nvidia why did you make us waste space here";
 
-const NOP: u64 = 0x50b0_0000_0007_0f00;
-/// A jump to itself, as the first and as a later instruction of a group.
-const BRANCH_TO_SELF: [u64; 2] = [0xe240_0fff_ff07_000f, 0xe240_0fff_ff87_000f];
-
-/// Puts an endless loop behind the code and fills it up, so that its size is a multiple of 64
-/// bytes. Each group has one word for the scheduling and three instructions.
-#[doc(alias = "RetrieveAndPadCode")]
-pub fn pad_code(code: &mut Vec<u64>) {
-    let mut has_branch = false;
-    loop {
-        let position = code.len() % 4;
-        if position == 0 {
-            code.push(0);
-            continue;
-        }
-        let (instruction, schedule) = if has_branch {
-            (NOP, 0x7e0)
-        } else {
-            (BRANCH_TO_SELF[usize::from(position != 1)], 0x7ff)
-        };
-        has_branch = true;
-        code.push(instruction);
-        let group = code.len() - 1 - position;
-        let shift = 21 * (position - 1);
-        code[group] = code[group] & !(0x1f_ffff << shift) | schedule << shift;
-        if code.len().is_multiple_of(8) {
-            return;
-        }
-    }
-}
-
-/// Builds the file that deko3d loads. `code` is padded with [`pad_code`], `constants` is what the
+/// Builds the file that deko3d loads. `code` is padded, `constants` is what the
 /// program expects in its constant buffer 1.
 #[doc(alias = "OutputDksh")]
 pub fn dksh(info: &ProgInfo, code: &[u64], constants: &[u32]) -> Vec<u8> {
@@ -193,28 +162,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn code_ends_with_a_loop() {
-        let mut code = vec![u64::MAX, 1];
-        pad_code(&mut code);
-        assert_eq!(code.len(), 8);
-        assert_eq!(code[1..4], [1, BRANCH_TO_SELF[1], NOP]);
-        assert_eq!(code[0] >> 42 & 0x1f_ffff, 0x7e0);
-        assert_eq!(code[0] >> 21 & 0x1f_ffff, 0x7ff);
-        assert_eq!(code[0] & 0x1f_ffff, 0x1f_ffff);
-        assert_eq!(code[4], 0x7e0 | 0x7e0 << 21 | 0x7e0 << 42);
-        assert_eq!(code[5..], [NOP; 3]);
-
-        let mut code = vec![2; 8];
-        pad_code(&mut code);
-        assert_eq!((code.len(), code[9]), (16, BRANCH_TO_SELF[0]));
-    }
-
-    #[test]
     fn constants_are_behind_the_code() {
         let mut info = ProgInfo::new(Stage::Vertex, 3);
         info.bin.max_gpr = 6;
         info.bin.tls_space = 20;
-        let file = dksh(&info, &[NOP; 24], &[0x1234_5678]);
+        let file = dksh(&info, &[0x1_0000_0007; 24], &[0x1234_5678]);
         assert_eq!(file.len(), 256 + 512 + 256);
         let word = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
         // Size of the code, entry, registers, place and size of the constants, scratch memory.
@@ -222,7 +174,7 @@ mod tests {
             [12, 28, 32, 36, 40, 44].map(word),
             [768, 48, 7, 512, 4, 1024]
         );
-        assert_eq!(word(256 + 128), NOP as u32);
+        assert_eq!(word(256 + 128), 7);
         assert_eq!(word(256 + 512), 0x1234_5678);
     }
 }

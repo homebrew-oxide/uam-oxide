@@ -11,11 +11,14 @@ repository = "https://github.com/homebrew-oxide/uam-oxide"
 [workspace.dependencies]
 uam-ast = { path = "crates/uam-ast" }
 uam-check = { path = "crates/uam-check" }
+uam-codegen = { path = "crates/uam-codegen" }
+uam-emit = { path = "crates/uam-emit" }
 uam-ir = { path = "crates/uam-ir" }
 uam-link = { path = "crates/uam-link" }
 uam-nv50 = { path = "crates/uam-nv50" }
 uam-opt = { path = "crates/uam-opt" }
 uam-tgsi = { path = "crates/uam-tgsi" }
+uam-to-tgsi = { path = "crates/uam-to-tgsi" }
 uam-types = { path = "crates/uam-types" }
 
 [workspace.lints.rust]

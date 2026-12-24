@@ -9,5 +9,5 @@ mod compile;
 mod dksh;
 mod header;
 
-pub use compile::{Compiled, Error, compile};
+pub use compile::{Compiled, Error, compile, generate};
 pub use uam_types::Stage;

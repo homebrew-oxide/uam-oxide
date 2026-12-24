@@ -1,52 +1,46 @@
 // SPDX-License-Identifier: Zlib
 
-//! Builds the output files from the results of the original code generator and compares them.
+//! Compiles the result of the original front end and compares the files and messages.
 
 use std::process::ExitCode;
 
 use uam::Compiled;
-use uam_nv50::ProgInfo;
-use uam_tgsi::{Params, Program, Shader};
+use uam_check::Dump;
 
 fn main() -> ExitCode {
     uam_check::main(|dump| {
-        if !dump.has("info-out") {
+        if !dump.has("compiled") {
             return Ok(false);
         }
-        let info = ProgInfo::read(&dump.text("info-out")?).map_err(|e| e.to_string())?;
-        let words: Result<Vec<_>, _> = dump
-            .text("tgsi-tokens")?
-            .lines()
-            .map(|line| u32::from_str_radix(line, 16))
-            .collect();
-        let words = words.map_err(|e| e.to_string())?;
-        let shader = Shader {
-            program: Program::decode(&words).map_err(|e| e.to_string())?,
-            params: Params::read(&dump.text("program")?).map_err(|e| e.to_string())?,
-        };
-        let mut raw = dump.bytes("out.raw")?;
-        let padded = raw.clone();
-        raw.truncate(info.bin.code_size as usize);
-        let (code, []) = raw.as_chunks() else {
-            return Err("the size of the code is no multiple of 8".to_owned());
-        };
-        let code = code
-            .iter()
-            .map(|bytes| u64::from_le_bytes(*bytes))
-            .collect();
-
-        let compiled = Compiled::new(shader, info, code);
-        if compiled.code() != padded {
-            return Err("the padding of the code differs".to_owned());
-        }
-        dump.compare("out.tgsi", &compiled.tgsi())?;
-        dump.compare("stderr", compiled.warnings())?;
-        let theirs = dump.bytes("out.dksh")?;
-        let ours = compiled.dksh();
-        let same = ours.iter().zip(&theirs).take_while(|(a, b)| a == b).count();
-        if ours != theirs {
-            return Err(format!("out.dksh differs at {same:#x}"));
-        }
+        let shader =
+            uam_ir::read(&dump.text("compiled")?, dump.stage).map_err(|e| e.to_string())?;
+        check(dump, uam::generate(shader))?;
         Ok(true)
     })
+}
+
+fn check(dump: &Dump, result: Result<Compiled, uam::Error>) -> Result<(), String> {
+    let compiled = match result {
+        Ok(compiled) => compiled,
+        Err(error) => return dump.compare("stderr", &error.to_string()),
+    };
+    dump.compare("stderr", compiled.warnings())?;
+    if !dump.has("out.dksh") {
+        return Err("the original has no code".to_owned());
+    }
+    dump.compare("out.tgsi", &compiled.tgsi())?;
+    compare(dump, "out.raw", &compiled.code())?;
+    compare(dump, "out.dksh", &compiled.dksh())
+}
+
+fn compare(dump: &Dump, name: &str, ours: &[u8]) -> Result<(), String> {
+    let theirs = dump.bytes(name)?;
+    if ours == theirs {
+        return Ok(());
+    }
+    let same = ours.iter().zip(&theirs).take_while(|(a, b)| a == b).count();
+    let (ours, theirs) = (ours.len(), theirs.len());
+    Err(format!(
+        "{name}: {ours} bytes, original: {theirs}, the first {same} are the same"
+    ))
 }

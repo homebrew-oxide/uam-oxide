@@ -7,8 +7,14 @@ name = "uam"
 version = "0.1.0"
 dependencies = [
  "uam-check",
+ "uam-codegen",
+ "uam-emit",
+ "uam-ir",
+ "uam-link",
  "uam-nv50",
+ "uam-opt",
  "uam-tgsi",
+ "uam-to-tgsi",
  "uam-types",
 ]
 
