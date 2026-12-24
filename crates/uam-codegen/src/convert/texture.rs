@@ -4,7 +4,8 @@
 //! Textures, images, buffers and interpolation.
 
 use uam_nv50::{
-    CacheMode, DataType, InsnId, Op, SysVal, TexQuery, TexTarget, ValueId, interp, sub_op,
+    CacheMode, DataType, InsnId, Op, RoundMode, SysVal, TexQuery, TexTarget, ValueId, interp,
+    sub_op,
 };
 use uam_tgsi::{File, Indirect, Opcode, Src};
 use uam_types::Stage;
@@ -12,6 +13,9 @@ use uam_types::Stage;
 use super::{Channels, Converter, channels};
 use crate::build::Build;
 use crate::{Error, tables};
+
+const F32: DataType = DataType::F32;
+const U32: DataType = DataType::U32;
 
 /// An operand and its component.
 type Component = (usize, usize);
@@ -122,7 +126,7 @@ impl Converter<'_> {
             divisor = self.prog[copy].def(0).unwrap_or(divisor);
         }
         let factor = self.ssa();
-        self.op1(Op::Rcp, DataType::F32, factor, divisor);
+        self.op1(Op::Rcp, F32, factor, divisor);
         let mut rest = Vec::new();
         for coord in coords {
             let Some(insn) = self.unique_insn_with_op(*coord, Op::Pinterp) else {
@@ -140,10 +144,10 @@ impl Converter<'_> {
         }
         let factor = self.ssa();
         let divisor = self.fetch(0, 3)?;
-        self.op1(Op::Rcp, DataType::F32, factor, divisor);
+        self.op1(Op::Rcp, F32, factor, divisor);
         for coord in rest {
             let product = self.ssa();
-            self.op2(Op::Mul, DataType::F32, product, *coord, factor);
+            self.op2(Op::Mul, F32, product, *coord, factor);
             *coord = product;
         }
         Ok(())
@@ -245,6 +249,38 @@ impl Converter<'_> {
         Ok(())
     }
 
+    /// Reads what the framebuffer has at the place of the fragment. The original reads it from a
+    /// texture that the driver binds.
+    #[doc(alias = "handleFBFETCH")]
+    pub(super) fn framebuffer_texel(&mut self, dst: &Channels) {
+        let insn = self.prog.new_tex(Op::Txf);
+        let tex = self.tex(insn);
+        tex.target = TexTarget::D2MsArray;
+        tex.level_zero = true;
+        (tex.r, tex.s) = (u16::MAX, u16::MAX);
+        self.set_results(insn, dst);
+        let coords = [
+            (F32, SysVal::Position, 0),
+            (F32, SysVal::Position, 1),
+            (U32, SysVal::Layer, 0),
+            (U32, SysVal::SampleIndex, 0),
+        ];
+        let coords = coords.map(|(ty, sv, index)| {
+            let value = self.scratch();
+            let symbol = self.sysval(sv, index);
+            self.op1(Op::Rdsv, ty, value, symbol);
+            value
+        });
+        for &value in &coords[..2] {
+            let cvt = self.cvt(U32, value, F32, value);
+            self.prog[cvt].rnd = RoundMode::Z;
+        }
+        for (s, value) in coords.into_iter().enumerate() {
+            self.prog.set_src(insn, s, value);
+        }
+        self.prog.insert_tail(self.bld.bb(), insn);
+    }
+
     #[doc(alias = "getImageCoords")]
     fn image_coords(&mut self, s: usize) -> Result<Vec<Option<ValueId>>, Error> {
         let target = self.image_target();
@@ -285,7 +321,7 @@ impl Converter<'_> {
                 let (symbol, address) =
                     self.memory_operand((memory.file, memory.index), 1, c, offset)?;
                 let bld = &mut self.bld;
-                let insn = bld.mk_load(self.prog, DataType::U32, dst, symbol, address);
+                let insn = bld.mk_load(self.prog, U32, dst, symbol, address);
                 self.prog[insn].cache = if atomic {
                     CacheMode::Cg
                 } else {
@@ -353,8 +389,7 @@ impl Converter<'_> {
                 let (symbol, address) = self.memory_operand(place, 0, c, 4 * c as u32)?;
                 let value = self.fetch(1, c)?;
                 let bld = &mut self.bld;
-                let insn =
-                    bld.mk_store(self.prog, Op::Store, DataType::U32, symbol, address, value);
+                let insn = bld.mk_store(self.prog, Op::Store, U32, symbol, address, value);
                 self.prog[insn].cache = tables::cache_mode(self.insn);
                 if index.is_some() {
                     self.prog.set_indirect(insn, 0, 1, index);
@@ -456,7 +491,7 @@ impl Converter<'_> {
         if memory.file == File::Buffer {
             let index = self.fetch_optional(indirect)?;
             let symbol = self.symbol(File::Buffer, memory.index, -1, 0, 0)?;
-            let insn = self.op1(Op::Bufq, DataType::U32, dst[0], symbol);
+            let insn = self.op1(Op::Bufq, U32, dst[0], symbol);
             if index.is_some() {
                 self.prog.set_indirect(insn, 0, 1, index);
             }
@@ -481,7 +516,6 @@ impl Converter<'_> {
     /// Reads an input of a fragment shader at another place of the pixel.
     #[doc(alias = "handleINTERP")]
     pub(super) fn interpolate_at(&mut self, dst: &Channels) -> Result<(), Error> {
-        const F32: DataType = DataType::F32;
         let src = self.src(0)?;
         let mut symbols = [None; 4];
         let mut address = None;
@@ -523,7 +557,7 @@ impl Converter<'_> {
             Opcode::InterpSample => {
                 let place = self.scratch();
                 let sample = self.fetch(1, 0)?;
-                let insn = self.op1(Op::Pixld, DataType::U32, place, sample);
+                let insn = self.op1(Op::Pixld, U32, place, sample);
                 self.prog[insn].sub_op = sub_op::PIXLD_OFFSET;
                 mode |= interp::OFFSET;
                 offset = Some(place);
@@ -545,7 +579,7 @@ impl Converter<'_> {
                 }
                 let place = self.scratch();
                 let [x, y] = offsets;
-                self.op3(Op::Insbf, DataType::U32, place, y, 0x1010, x);
+                self.op3(Op::Insbf, U32, place, y, 0x1010, x);
                 mode |= interp::OFFSET;
                 offset = Some(place);
             }

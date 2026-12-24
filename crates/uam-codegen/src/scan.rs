@@ -147,6 +147,7 @@ impl<'a> Source<'a> {
     fn scan_instruction(&mut self, insn: &Instruction, info: &mut ProgInfo) -> Result<(), Error> {
         match insn.opcode {
             Opcode::Barrier => info.num_barriers = 1,
+            Opcode::Fbfetch => info.fragment.reads_framebuffer = true,
             Opcode::InterpSample => info.fragment.reads_sample_locations = true,
             _ => {}
         }

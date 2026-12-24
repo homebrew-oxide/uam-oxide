@@ -328,6 +328,7 @@ impl Converter<'_> {
             T::Tex2 => self.texture(dst, 2, (0, 3), Some((1, 0)), None)?,
             T::Txb2 | T::Txl2 => self.texture(dst, 2, (1, 0), None, None)?,
             T::Txf | T::TxfLz => self.texel(dst)?,
+            T::Fbfetch => self.framebuffer_texel(dst),
             T::Txq | T::Txqs => self.texture_query(dst)?,
             T::F2i | T::F2u => {
                 for (c, dst) in channels(dst) {
