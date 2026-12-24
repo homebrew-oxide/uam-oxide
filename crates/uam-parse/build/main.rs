@@ -16,7 +16,7 @@ use std::{env, fs};
 fn main() {
     println!("cargo::rerun-if-changed=build");
     let out = env::var("OUT_DIR").expect("Cargo sets OUT_DIR");
-    for name in ["glcpp"] {
+    for name in ["glcpp", "glsl"] {
         let path = format!("grammar/{name}.y");
         println!("cargo::rerun-if-changed={path}");
         let text = fs::read_to_string(&path).expect("the grammar is there");
