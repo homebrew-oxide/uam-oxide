@@ -23,8 +23,8 @@ use crate::{Log, Program, globals};
 /// without end.
 #[doc(alias = "detect_recursion_linked")]
 pub(crate) fn check_calls(ir: &Ir, log: &mut Log) {
-    /// The optimizations need about half a gigabyte for this many instructions and values.
-    const MAX_SIZE: u64 = 1 << 21;
+    /// The original needs about a gigabyte for this many instructions, values and variables.
+    const MAX_SIZE: u64 = 10 << 20;
     let graph = CallGraph::new(ir);
     for sig in graph.recursive() {
         let prototype = ir.prototype(sig);

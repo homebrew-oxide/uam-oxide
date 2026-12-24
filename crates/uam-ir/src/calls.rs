@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use uam_types::Type;
 
 use crate::visit::{At, Flow, Visitor, visit_list};
-use crate::{Inst, Ir, NodeId, Rvalue, SigId};
+use crate::{Inst, Ir, NodeId, Rvalue, SigId, VarId};
 
 /// Which function calls which, in the order in which they appear.
 #[doc(alias = "has_recursion_visitor")]
@@ -21,7 +21,7 @@ pub struct CallGraph {
 
 struct Function {
     sig: SigId,
-    /// The number of instructions and values.
+    /// The number of instructions, values and variables.
     size: u64,
 }
 
@@ -39,9 +39,9 @@ impl CallGraph {
         })
     }
 
-    fn grow(&mut self) {
+    fn grow(&mut self, by: usize) {
         if let Some(current) = self.current {
-            self.functions[current].size += 1;
+            self.functions[current].size += by as u64;
         }
     }
 
@@ -79,8 +79,8 @@ impl CallGraph {
         functions.filter(|f| !f.1).map(|f| f.0.sig).collect()
     }
 
-    /// How many instructions and values all functions have together when each call is a copy of its
-    /// function. Functions that call themselves do not count.
+    /// How many instructions, values and variables all functions have together when each call is a
+    /// copy of its function. Functions that call themselves do not count.
     pub fn inlined_size(&self) -> u64 {
         let mut callers = vec![Vec::new(); self.functions.len()];
         let mut callee_count = vec![0; self.functions.len()];
@@ -107,8 +107,15 @@ impl CallGraph {
 }
 
 impl Visitor for CallGraph {
-    fn enter_signature(&mut self, _: &Ir, sig: SigId) -> Flow {
+    fn variable(&mut self, _: &Ir, _: VarId) -> Flow {
+        self.grow(1);
+        Flow::Continue
+    }
+
+    fn enter_signature(&mut self, ir: &Ir, sig: SigId) -> Flow {
         self.current = Some(self.number(sig));
+        // In a copy each parameter is declared and gets its argument.
+        self.grow(3 * ir[sig].parameters.len());
         Flow::Continue
     }
 
@@ -118,7 +125,7 @@ impl Visitor for CallGraph {
     }
 
     fn enter(&mut self, ir: &Ir, node: NodeId) -> Flow {
-        self.grow();
+        self.grow(1);
         if let Inst::Call(call) = &ir[node]
             && let Some(caller) = self.current
         {
@@ -129,7 +136,7 @@ impl Visitor for CallGraph {
     }
 
     fn enter_value(&mut self, _: &Ir, _: &Rvalue, _: At) -> Flow {
-        self.grow();
+        self.grow(1);
         Flow::Continue
     }
 }
