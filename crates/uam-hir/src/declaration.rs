@@ -217,7 +217,7 @@ impl Hir<'_> {
                     loc,
                     format_args!(
                         "array size must be > {} due to previous access",
-                        old.max_array_access
+                        old.max_array_access as u32
                     ),
                 );
             }

@@ -13,11 +13,19 @@ fn main() -> std::process::ExitCode {
         if state.error {
             return Ok(false);
         }
+        // A negative status is the number of a signal: there are shaders that crash the original.
+        let has_result = !dump.text("status")?.starts_with('-') || dump.has("hir");
         let Some((mut shader, subroutines)) = uam_hir::ast_to_hir(&mut state) else {
+            if !has_result {
+                return Ok(false);
+            }
             let messages = format!("Shader failed to compile.\n{}\n", state.info_log);
             dump.compare("stderr", &messages)?;
             return Ok(true);
         };
+        if !has_result || !dump.has("hir") && shader.ir.is_empty(shader.ir.body) {
+            return Ok(false);
+        }
         if dump.has("hir-raw") {
             dump.compare("hir-raw", &uam_ir::write(&shader.ir, None))?;
         }

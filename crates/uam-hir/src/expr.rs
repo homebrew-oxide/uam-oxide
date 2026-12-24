@@ -754,7 +754,10 @@ impl Hir<'_> {
         if access >= size {
             self.error(
                 loc,
-                format_args!("array size must be > {access} due to previous access"),
+                format_args!(
+                    "array size must be > {} due to previous access",
+                    access as u32
+                ),
             );
         }
         let new = Type::array(element, size as u32);

@@ -57,8 +57,11 @@ impl Hir<'_> {
 
     #[doc(alias = "ast_tcs_output_layout")]
     pub(crate) fn tess_ctrl_output_layout(&mut self, to: List, loc: Loc) {
-        let vertices = self.state.out_qualifier.vertices.clone();
-        let Some(vertices) = self.layout_constant("vertices", vertices.as_deref(), false) else {
+        // The original crashes if there is only another qualifier, such as `xfb_buffer`.
+        let Some(vertices) = self.state.out_qualifier.vertices.clone() else {
+            return;
+        };
+        let Some(vertices) = self.layout_constant("vertices", Some(&vertices), false) else {
             return;
         };
         let describe =

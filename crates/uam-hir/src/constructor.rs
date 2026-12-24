@@ -5,7 +5,7 @@
 
 use uam_ast::{Expr, Loc, TypeSpecifier};
 use uam_ir::build::Emitter;
-use uam_ir::{Assign, Constant, Inst, List, Rvalue};
+use uam_ir::{Assign, Constant, Inst, List, Op, Rvalue};
 use uam_types::{BaseType, Type};
 
 use crate::Hir;
@@ -396,6 +396,15 @@ impl Hir<'_> {
                         "sampler and image types can only be converted from a pair of 32-bit \
                          unsigned integers",
                     );
+                    // The type is right, so there are no more messages about this value.
+                    let pack = if ty.is_sampler() {
+                        Op::PackSampler2x32
+                    } else {
+                        Op::PackImage2x32
+                    };
+                    let old = std::mem::replace(value, Rvalue::Error);
+                    *value = Rvalue::expr(pack, ty, vec![old]);
+                    continue;
                 }
                 ty
             } else {
