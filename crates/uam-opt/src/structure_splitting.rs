@@ -160,12 +160,16 @@ impl VisitorMut for Split {
             return Flow::Continue;
         }
         for (i, member) in assign.rhs.ty().members().iter().enumerate() {
+            if ir.is_too_large() {
+                break;
+            }
             let part = |parts: Option<&Vec<VarId>>, whole: &Rvalue| match parts {
                 Some(parts) => ir.deref(parts[i]).into(),
                 None => Rvalue::field(ir.copy_value(whole), member.name),
             };
             let copy = Assign::new(part(lhs, &assign.lhs), part(rhs, &assign.rhs), None);
-            Emitter::before(ir, node).emit(Inst::Assign(copy));
+            let copy = ir.new_copy(Inst::Assign(copy));
+            ir.insert_before(node, copy);
         }
         ir.remove(node);
         Flow::Continue

@@ -35,6 +35,13 @@ pub(crate) fn check_calls(ir: &Ir, log: &mut Log) {
     }
 }
 
+/// Unrolled loops and copies of arrays can also be too much.
+pub(crate) fn check_size(ir: &Ir, log: &mut Log) {
+    if ir.is_too_large() {
+        log.error("the shader is too large\n");
+    }
+}
+
 pub(crate) fn check_resources(program: &Program, counts: &Counts, log: &mut Log) {
     let stage = program.stage.name();
     if counts.samplers > MAX_TEXTURE_IMAGE_UNITS.into() {

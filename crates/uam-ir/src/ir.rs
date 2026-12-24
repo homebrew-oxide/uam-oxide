@@ -538,6 +538,8 @@ pub struct Ir {
     sigs: Vec<Signature>,
     funcs: Vec<Function>,
     nodes: Vec<Node>,
+    /// The size of the values in instructions from [`Ir::new_copy`], see [`Ir::is_too_large`].
+    copied_values: usize,
     /// Global variables and functions.
     pub body: List,
 }
@@ -549,6 +551,7 @@ impl Default for Ir {
             sigs: Vec::new(),
             funcs: Vec::new(),
             nodes: Vec::new(),
+            copied_values: 0,
             body: List(0),
         };
         ir.body = ir.new_list();
@@ -598,6 +601,13 @@ impl IndexMut<NodeId> for Ir {
 }
 
 impl Ir {
+    /// Whether the shader has grown so much that it would fill the memory. The original needs more
+    /// than a gigabyte then. Passes stop making copies, so the result is of no use any more.
+    pub fn is_too_large(&self) -> bool {
+        // In units of about 64 bytes.
+        2 * self.nodes.len() + 8 * self.vars.len() + self.copied_values > 22 << 20
+    }
+
     pub fn add_var(&mut self, var: Variable) -> VarId {
         self.vars.push(var);
         VarId(self.vars.len() as u32 - 1)
@@ -667,6 +677,13 @@ impl Ir {
             self[var].node = Some(node);
         }
         node
+    }
+
+    /// Like [`Ir::new_node`] where one instruction can become any number of them. The values count
+    /// for [`Ir::is_too_large`] too.
+    pub fn new_copy(&mut self, inst: Inst) -> NodeId {
+        self.copied_values += inst.values().into_iter().map(Rvalue::size).sum::<usize>();
+        self.new_node(inst)
     }
 
     /// Takes the instruction out of its node to work on it while the rest can change too.

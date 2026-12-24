@@ -329,6 +329,15 @@ impl Rvalue {
         }
     }
 
+    /// The memory for this value, see [`crate::Ir::is_too_large`].
+    pub(crate) fn size(&self) -> usize {
+        match self {
+            Self::Error | Self::Var(_) => 1,
+            Self::Constant(constant) => constant.size(),
+            _ => 1 + self.operands().into_iter().map(Self::size).sum::<usize>(),
+        }
+    }
+
     /// Like [`Rvalue::operands`], to change them.
     pub fn operands_mut(&mut self) -> Vec<&mut Self> {
         match self {

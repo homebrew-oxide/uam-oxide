@@ -16,6 +16,11 @@ pub struct Constant {
 }
 
 impl Constant {
+    /// The memory for this constant, see [`crate::Ir::is_too_large`].
+    pub(crate) fn size(&self) -> usize {
+        3 + self.elements.iter().map(Self::size).sum::<usize>()
+    }
+
     /// A scalar, vector or matrix.
     pub fn new(ty: Type, values: [u64; 16]) -> Self {
         Self {

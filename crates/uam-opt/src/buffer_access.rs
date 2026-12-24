@@ -250,6 +250,9 @@ impl Accesses<'_> {
         } else if let Some(element) = ty.element() {
             let stride = array_stride(element, self.row_major, self.packing);
             for i in 0..ty.length {
+                if ir.is_too_large() {
+                    return;
+                }
                 let part = Rvalue::index(ir.copy_value(value), i);
                 let offset = offset.wrapping_add(i.wrapping_mul(stride));
                 self.emit(ir, &part, offset, None, full_mask(element));

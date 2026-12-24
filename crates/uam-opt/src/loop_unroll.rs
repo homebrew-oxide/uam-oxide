@@ -153,6 +153,9 @@ impl Unroll {
             iterations += 1;
         }
         for _ in 0..iterations {
+            if ir.is_too_large() {
+                break;
+            }
             let copy = ir.clone_list(body);
             ir.insert_list_before(node, copy);
         }
@@ -172,6 +175,9 @@ impl Unroll {
     ) {
         let mut to_replace = node;
         for _ in 0..iterations {
+            if ir.is_too_large() {
+                break;
+            }
             let copy = ir.clone_list(body);
             let mut inner = Some(copy);
             for from_then in continue_from_then {

@@ -60,7 +60,7 @@ impl SharedReferences {
     /// Writes to a temporary and stores that behind the assignment.
     #[doc(alias = "handle_assignment")]
     fn store(&mut self, ir: &mut Ir, node: NodeId, store: &mut Assign) {
-        if !store.lhs.is_dereference() {
+        if ir.is_too_large() || !store.lhs.is_dereference() {
             return;
         }
         let Some(place) = self.place(ir, &store.lhs) else {
@@ -77,7 +77,7 @@ impl SharedReferences {
             ];
             let name = "__intrinsic_store_shared";
             let callee = intrinsic(ir, name, Type::VOID, &parameters, Intrinsic::SharedStore);
-            let call = ir.new_node(Inst::Call(Call {
+            let call = ir.new_copy(Inst::Call(Call {
                 callee,
                 return_deref: None,
                 args: vec![part.offset, part.value, part.mask.into()],
@@ -137,7 +137,7 @@ impl VisitorMut for SharedReferences {
     const REPLACE: Replace = Replace::Enter;
 
     fn replace(&mut self, ir: &mut Ir, value: &mut Rvalue, at: At) {
-        if !value.is_dereference() {
+        if ir.is_too_large() || !value.is_dereference() {
             return;
         }
         let Some(place) = self.place(ir, value) else {

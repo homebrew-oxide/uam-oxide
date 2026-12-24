@@ -108,7 +108,7 @@ impl Ir {
             Inst::EndPrimitive(v) => Inst::EndPrimitive(self.clone_value(v, map)),
             Inst::Barrier => Inst::Barrier,
         };
-        self.new_node(inst)
+        self.new_copy(inst)
     }
 
     /// Copies all instructions of a list into a new one.

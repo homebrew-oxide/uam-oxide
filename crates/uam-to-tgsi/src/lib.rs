@@ -68,6 +68,9 @@ impl std::error::Error for Error {}
 #[doc(alias = "get_mesa_program_tgsi")]
 #[doc(alias = "st_translate_program")]
 pub fn translate(linked: &Program) -> Result<Translation, Error> {
+    if linked.ir.is_too_large() {
+        return Err(Error::TooLarge);
+    }
     let params = params::Parameters::new(&linked.ir)?;
     let mut code = visit::visit(linked, params)?;
     code.copy_propagate(linked.stage);

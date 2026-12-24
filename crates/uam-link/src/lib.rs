@@ -61,6 +61,8 @@ fn link_steps(
     log: &mut Log,
     observe: &mut dyn FnMut(&'static str, &Program),
 ) -> Option<Program> {
+    limits::check_size(&shader.ir, log);
+    log.check()?;
     let strides = shader.transform_feedback_buffer_stride;
     let mut program = intrastage::link(shader, log)?;
     observe("intrastage", &program);
@@ -98,6 +100,8 @@ fn link_steps(
         optimize(&mut program.ir, stage);
     }
     propagate_invariance(&mut program.ir);
+    limits::check_size(&program.ir, log);
+    log.check()?;
     observe("link-optimised", &program);
 
     if is_old {
@@ -129,6 +133,8 @@ fn link_steps(
     if stage == Stage::Compute {
         program.shared_size = lower_shared_reference(&mut program.ir);
     }
+    limits::check_size(&program.ir, log);
+    log.check()?;
     observe("link-shared_reference", &program);
     lower_vector_derefs(&mut program.ir, stage);
     observe("link-vector_derefs", &program);

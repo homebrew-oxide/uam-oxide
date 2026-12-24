@@ -40,6 +40,9 @@ pub fn do_common_optimization_with(
     let mut progress = false;
     macro_rules! pass {
         ($name:ident $(, $arg:expr)*) => {
+            if ir.is_too_large() {
+                return false;
+            }
             if $name(ir $(, $arg)*) {
                 progress = true;
                 after(stringify!($name), ir);
@@ -86,7 +89,7 @@ pub fn do_common_optimization_with(
     if !loops.is_empty() {
         // The original does not count this as progress.
         let mut unrolled = unroll_loops(ir, loops, EMIT_NO_INDIRECT_OUTPUT[stage as usize]);
-        while unrolled {
+        while unrolled && !ir.is_too_large() {
             unrolled = do_constant_propagation(ir);
             unrolled |= do_if_simplification(ir);
             unrolled |= do_lower_jumps(ir);

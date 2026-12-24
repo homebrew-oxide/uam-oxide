@@ -193,14 +193,17 @@ impl BlockReferences<'_> {
         let (left, right) = (lhs.ty(), rhs.ty());
         if left.is_array() && right.is_array() {
             for i in 0..left.length {
+                if ir.is_too_large() {
+                    break;
+                }
                 let [lhs, rhs] = [lhs, rhs].map(|v| Rvalue::index(ir.copy_value(v), i));
-                let part = ir.new_node(assign(lhs, rhs));
+                let part = ir.new_copy(assign(lhs, rhs));
                 ir.insert_after(node, part);
             }
         } else if left.is_record() && right.is_record() {
             for member in left.members() {
                 let [lhs, rhs] = [lhs, rhs].map(|v| Rvalue::field(ir.copy_value(v), member.name));
-                let part = ir.new_node(assign(lhs, rhs));
+                let part = ir.new_copy(assign(lhs, rhs));
                 ir.insert_after(node, part);
             }
         } else {
@@ -213,7 +216,7 @@ impl BlockReferences<'_> {
     /// Writes to a temporary and stores that behind the assignment.
     #[doc(alias = "check_for_ssbo_store")]
     fn store(&mut self, ir: &mut Ir, node: NodeId, store: &mut Assign) {
-        if !store.lhs.is_dereference() {
+        if ir.is_too_large() || !store.lhs.is_dereference() {
             return;
         }
         let Some(var) = store.lhs.variable_referenced() else {
@@ -246,7 +249,7 @@ impl BlockReferences<'_> {
             let name = "__intrinsic_store_ssbo";
             let callee = intrinsic(ir, name, Type::VOID, &parameters, Intrinsic::SsboStore);
             let block = ir.copy_value(&block);
-            let call = ir.new_node(Inst::Call(Call {
+            let call = ir.new_copy(Inst::Call(Call {
                 callee,
                 return_deref: None,
                 args: vec![block, part.offset, value, mask.into(), access.into()],
@@ -318,7 +321,7 @@ impl VisitorMut for BlockReferences<'_> {
     const REPLACE: Replace = Replace::Enter;
 
     fn replace(&mut self, ir: &mut Ir, value: &mut Rvalue, at: At) {
-        if !value.is_dereference() {
+        if ir.is_too_large() || !value.is_dereference() {
             return;
         }
         let Some(var) = value.variable_referenced() else {
