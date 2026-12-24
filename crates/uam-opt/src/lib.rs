@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MIT
+// Copyright (C) 2010 Intel Corporation
+
+//! Optimization and lowering of the GLSL IR.
+//!
+//! Each pass is one function that works on the global instructions of an [`Ir`](uam_ir::Ir) and has
+//! the name that it has in the original. The result tells whether the pass changed something. It
+//! decides how often loops around the passes run, so it is a part of the behavior.
+
+mod branches;
+mod dead_functions;
+mod inline;
+mod instructions;
+mod invariance;
+mod structure_splitting;
+
+pub use branches::{do_if_simplification, opt_conditional_discard, opt_flatten_nested_if_blocks};
+pub use dead_functions::do_dead_functions;
+pub use inline::do_function_inlining;
+pub use instructions::{Lower, lower_instructions};
+pub use invariance::propagate_invariance;
+pub use structure_splitting::do_structure_splitting;

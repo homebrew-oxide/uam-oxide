@@ -13,6 +13,7 @@ uam-ast = { path = "crates/uam-ast" }
 uam-check = { path = "crates/uam-check" }
 uam-ir = { path = "crates/uam-ir" }
 uam-nv50 = { path = "crates/uam-nv50" }
+uam-opt = { path = "crates/uam-opt" }
 uam-tgsi = { path = "crates/uam-tgsi" }
 uam-types = { path = "crates/uam-types" }
 
