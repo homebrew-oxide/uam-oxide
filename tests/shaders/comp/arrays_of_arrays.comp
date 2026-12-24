@@ -1,0 +1,11 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { float data[2][3][4]; int n; vec4 o; };
+float sum(float v[3][4]) { float s = 0.0; for (int i = 0; i < v.length(); i++) for (int j = 0; j < v[0].length(); j++) s += v[i][j]; return s; }
+void main() {
+    float a[3][4] = data[n & 1];
+    a[1] = float[](1.0, 2.0, 3.0, 4.0); a[n][2] = 9.0;
+    const int k[2][2] = { { 1, 2 }, { 3, 4 } };
+    vec2 list[] = { vec2(1), vec2(n) };
+    o = vec4(sum(a), k[n][1], list[n].x, a == data[0] ? 1 : 0);
+}

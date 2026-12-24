@@ -1,0 +1,19 @@
+#version 460
+layout(local_size_x = 64) in;
+shared uint su; shared int si;
+layout(std430, binding = 0) coherent buffer B { uint u[4]; int i[4]; uint result[]; };
+layout(binding = 0, r32ui) uniform uimage2D iu;
+layout(binding = 1, r32i) uniform iimage3D ii;
+layout(binding = 2, r32f) uniform image2D f;
+void main() {
+    uint n = gl_LocalInvocationIndex; uint r = 0u; int s = 0;
+    r += atomicAdd(u[0], n) + atomicMin(u[1], n) + atomicMax(u[2], n) + atomicAnd(u[3], n) + atomicOr(u[n & 3u], n) + atomicXor(u[0], n) + atomicExchange(u[1], n) + atomicCompSwap(u[2], n, 5u);
+    s += atomicAdd(i[0], -1) + atomicMin(i[1], 3) + atomicMax(i[2], s) + atomicCompSwap(i[3], 1, 2) + atomicExchange(i[0], 7);
+    r += atomicAdd(su, n) + atomicMin(su, n) + atomicMax(su, n) + atomicAnd(su, n) + atomicOr(su, n) + atomicXor(su, n) + atomicExchange(su, n) + atomicCompSwap(su, n, 5u);
+    s += atomicAdd(si, 1) + atomicMin(si, 3) + atomicMax(si, s) + atomicCompSwap(si, 1, 2);
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    r += imageAtomicAdd(iu, p, n) + imageAtomicMin(iu, p, n) + imageAtomicMax(iu, p, n) + imageAtomicAnd(iu, p, n) + imageAtomicOr(iu, p, n) + imageAtomicXor(iu, p, n) + imageAtomicExchange(iu, p, n) + imageAtomicCompSwap(iu, p, n, 9u);
+    s += imageAtomicAdd(ii, ivec3(p, 1), s) + imageAtomicMin(ii, ivec3(p, 1), s) + imageAtomicCompSwap(ii, ivec3(p, 1), s, 4);
+    float g = imageAtomicExchange(f, p, 1.5);
+    result[n] = r + uint(s) + uint(g);
+}

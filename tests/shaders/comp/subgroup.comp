@@ -1,0 +1,13 @@
+#version 460
+#extension GL_ARB_shader_group_vote : require
+#extension GL_ARB_shader_ballot : require
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 32) in;
+layout(std430, binding = 0) buffer B { uvec4 v[]; };
+void main() {
+    uint n = gl_SubGroupInvocationARB; bool c = v[n].x > 3u; uint k = 0u;
+    if (anyInvocationARB(c)) k |= 1u; if (allInvocationsARB(c)) k |= 2u; if (allInvocationsEqualARB(c)) k |= 4u;
+    if (anyInvocation(c) && allInvocations(!c) || allInvocationsEqual(c)) k |= 8u;
+    uint64_t b = ballotARB(c) & gl_SubGroupEqMaskARB | gl_SubGroupGeMaskARB ^ gl_SubGroupGtMaskARB + gl_SubGroupLeMaskARB - gl_SubGroupLtMaskARB + ballotARB(true);
+    v[n] = uvec4(k, unpackUint2x32(b), readInvocationARB(v[n].y, 3u) + readFirstInvocationARB(v[n].z) + gl_SubGroupSizeARB);
+}

@@ -1,0 +1,12 @@
+#version 460
+layout(local_size_x = 2) in;
+layout(std430, binding = 0) buffer B { double a; dvec2 b; dvec3 c; dvec4 d; dmat3 m; float f[]; };
+void main() {
+    double x = a * 2.0lf + sqrt(b.x) / b.y - inversesqrt(a);
+    d = floor(d) + ceil(d) + trunc(d) + roundEven(d) + fract(d) + abs(d) + sign(d) + min(d, x) + max(d, a) + clamp(d, 0.0lf, 1.0lf) + mix(d, dvec4(x), 0.5lf) + mod(d, x) + step(d, dvec4(x)) + smoothstep(d, dvec4(1), d.wzyx);
+    c = cross(c, m * c) + normalize(c) * length(c) + reflect(c, c.zyx) + dvec3(dot(c, c), distance(c, m[1]), determinant(m));
+    m = transpose(m) * inverse(m) * 0.5lf;
+    int e; double k = frexp(x, e); double w; a = ldexp(k, e) + modf(x, w) + w;
+    uvec2 u = unpackDouble2x32(a); b = dvec2(packDouble2x32(u.yx), int(a) + uint(b.x)); f[0] = float(a);
+    if (x > a && isnan(x) || x == b.x) b = -b;
+}

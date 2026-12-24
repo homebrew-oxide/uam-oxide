@@ -1,0 +1,10 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { mat4 m[64]; int n; };
+void main() {
+    mat4 a[20];
+    for (int i = 0; i < 20; i++) a[i] = m[i];
+    mat4 r0 = m[21], r1 = m[22], r2 = m[23], r3 = m[24], r4 = m[25], r5 = m[26], r6 = m[27], r7 = m[28], r8 = m[29], r9 = m[30], ra = m[31], rb = m[32], rc = m[33], rd = m[34], re = m[35], rf = m[36], rg = m[37], rh = m[38];
+    for (int i = 0; i < n; i++) { r0 = r1 * r0; r1 += r2; r2 *= r3; r3 -= r4; r4 = r5 * r4; r5 += r6; r6 *= r7; r7 -= r8; r8 = r9 * r8; r9 += ra; ra *= rb; rb -= rc; rc = rd * rc; rd += re; re *= rf; rf -= rg; rg = rh * rg; rh += r0; a[i % 20] = r3; }
+    m[0] = r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + ra + rb + rc + rd + re + rf + rg + rh + a[n];
+}

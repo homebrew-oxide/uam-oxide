@@ -1,0 +1,9 @@
+#version 460
+layout(local_size_x = 4, local_size_y = 4) in;
+layout(std430, binding = 0) buffer B { int v[]; };
+int find(int key) { int lo = 0, hi = 255; while (lo < hi) { int mid = (lo + hi) >> 1; if (v[mid] < key) lo = mid + 1; else hi = mid; } return lo; }
+void main() {
+    int stack[32]; int top = 0; stack[top++] = int(gl_LocalInvocationIndex); int sum = 0;
+    while (top > 0) { int k = stack[--top]; sum += find(k); if (k < 100) { stack[top++] = k * 2 + 1; if (top < 30) stack[top++] = k * 3 + 2; } }
+    v[gl_GlobalInvocationID.x] = sum;
+}

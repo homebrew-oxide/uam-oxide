@@ -1,0 +1,5 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0, r32f) uniform image2D list[4];
+layout(binding = 4, r32ui) uniform uimage2D counts[2];
+void main() { int n = int(gl_WorkGroupID.x) & 3; ivec2 p = ivec2(gl_WorkGroupID.yz); imageStore(list[n], p, imageLoad(list[3 - n], p) + float(imageSize(list[n]).x)); imageAtomicAdd(counts[n & 1], p, 1u); }

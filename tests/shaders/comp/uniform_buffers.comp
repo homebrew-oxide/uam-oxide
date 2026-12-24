@@ -1,0 +1,8 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(std140, binding = 0) uniform A { vec4 a[4]; } a[3];
+layout(std140, binding = 5) uniform F { vec4 f; int k; };
+layout(std140, binding = 6) uniform G { vec4 g[64]; mat4 gm; };
+layout(std140, binding = 15) uniform P { dvec2 p; float q[8]; };
+layout(std430, binding = 15) writeonly buffer O { vec4 o; };
+void main() { o = a[k & 1].a[k] + a[2].a[1] + f + g[k] + gm[k & 3] + vec4(p, q[k], q[3]) + g[7]; }

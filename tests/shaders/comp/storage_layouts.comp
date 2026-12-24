@@ -1,0 +1,14 @@
+#version 460
+layout(local_size_x = 1) in;
+struct Inner { vec3 a; float b; bool flag; mat3x2 m; };
+struct Outer { Inner list[2]; ivec2 pair; double wide; };
+layout(std430, binding = 0) buffer X { Outer outer; Outer many[]; } x;
+layout(std140, binding = 1) buffer Y { layout(row_major) mat4x3 rm; bvec3 bits; Outer outer; vec2 tail[]; } y;
+layout(std140, binding = 0) uniform Z { Outer outer; mat2 small[3]; } z;
+layout(std140, binding = 9) uniform W { vec4 values[8]; } w;
+void main() {
+    uint n = gl_WorkGroupID.x;
+    x.many[n] = z.outer; y.outer = x.many[n + 1u]; y.rm = y.rm * 2.0; y.bits = not(y.bits); y.rm[n & 3u] = x.outer.list[n & 1u].a;
+    x.outer.list[1].m[n % 3u].y = z.small[n % 3u][1].x; y.tail[n] = vec2(x.many.length(), y.tail.length());
+    x.outer.list[0].flag = x.many[2].list[1].flag && z.outer.wide > 1.0; y.tail[0] += w.values[n].zw;
+}

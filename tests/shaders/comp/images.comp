@@ -1,0 +1,18 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0, rgba8) uniform readonly image2D a;
+layout(binding = 1, rgba32f) uniform writeonly image2DArray b;
+layout(binding = 2, r16f) uniform image1D c;
+layout(binding = 3, rgba16ui) uniform uimageCube d;
+layout(binding = 4, rg32i) uniform iimageBuffer e;
+layout(binding = 5, rgba16_snorm) uniform image3D f;
+layout(binding = 6) uniform writeonly image2D g;
+layout(binding = 7, rgba8) uniform image2DMS h;
+void main() {
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    vec4 v = imageLoad(a, p.xy) + imageLoad(c, p.x) + imageLoad(f, p) + imageLoad(h, p.xy, 2);
+    v += vec4(imageLoad(d, p)) + vec4(imageLoad(e, p.z));
+    imageStore(b, p, v); imageStore(c, p.y, v); imageStore(d, p, uvec4(v)); imageStore(e, p.x, ivec4(v)); imageStore(f, p, v.wzyx); imageStore(g, p.xy, v); imageStore(h, p.xy, 1, v);
+    ivec3 size = imageSize(b) + imageSize(f) + ivec3(imageSize(a), imageSize(c)) + ivec3(imageSize(d), imageSize(e)) + ivec3(imageSize(h), imageSamples(h));
+    imageStore(b, p + 1, vec4(size, 1));
+}

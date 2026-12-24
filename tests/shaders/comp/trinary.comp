@@ -1,0 +1,6 @@
+#version 460
+#extension GL_AMD_shader_trinary_minmax : require
+#extension GL_ARB_shader_clock : enable
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { vec4 a, b, c; ivec4 i; uvec4 u; };
+void main() { a = min3(a, b, c) + max3(a, b, c) + mid3(a, b, c); i = min3(i, i.yxwz, ivec4(3)) + mid3(i, i.zzzz, i.wwww); u = max3(u, u.yyyy, uvec4(8)) + mid3(u, u.xxxx, uvec4(1)); }

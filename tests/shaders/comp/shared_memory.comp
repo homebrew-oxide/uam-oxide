@@ -1,0 +1,16 @@
+#version 460
+layout(local_size_x = 8, local_size_y = 4, local_size_z = 2) in;
+shared float totals[64];
+shared struct { ivec3 a; uint b; mat2 m; } state;
+layout(std430, binding = 0) buffer Out { vec4 values[]; };
+void main() {
+    uint i = gl_LocalInvocationIndex;
+    totals[i] = float(gl_GlobalInvocationID.x * gl_WorkGroupSize.y + gl_WorkGroupID.z);
+    if (i == 0u) { state.a = ivec3(gl_LocalInvocationID); state.b = gl_NumWorkGroups.x; state.m = mat2(1, 2, 3, 4); }
+    memoryBarrierShared();
+    barrier();
+    float sum = 0.0;
+    for (uint k = 0u; k < 64u; k++) sum += totals[k];
+    values[gl_GlobalInvocationID.y] = vec4(sum, state.a.x, state.b, state.m[1][0]);
+    memoryBarrier(); groupMemoryBarrier(); memoryBarrierImage(); memoryBarrierBuffer(); memoryBarrierAtomicCounter();
+}
