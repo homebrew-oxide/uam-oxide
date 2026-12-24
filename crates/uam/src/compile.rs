@@ -109,10 +109,7 @@ fn generate_code(shader: &Shader) -> Result<(ProgInfo, Vec<u64>), i32> {
     uam_emit::allocate_registers(&mut prog).map_err(|_| -4)?;
     uam_codegen::legalize_post_ra(&mut prog);
     uam_codegen::optimize_post_ra(&mut prog, OPT_LEVEL.into());
-    let code = uam_emit::emit(&mut prog);
-    if code.is_empty() {
-        return Err(-5);
-    }
+    let code = uam_emit::emit(&mut prog).map_err(|_| -5)?;
     Ok((prog.driver, code))
 }
 
