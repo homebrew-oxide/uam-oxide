@@ -46,7 +46,7 @@ impl VisitorMut for VectorInsert {
         let temp = to.temp(vector.ty());
         if let Some(constant) = constant {
             to.set(temp, vector);
-            to.set_masked(temp, component, 1u32.wrapping_shl(constant.u32(0)));
+            to.set_masked(temp, component, 1u32.wrapping_shl(constant.u32(0)) & 0xf);
         } else {
             let source = to.temp(component.ty());
             to.set(temp, vector);

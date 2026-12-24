@@ -161,7 +161,7 @@ impl VectorDerefs {
                 assign.set_lhs(Rvalue::swizzle(vector, component, 1));
             } else {
                 assign.set_lhs(vector);
-                assign.write_mask = 1u32.wrapping_shl(component);
+                assign.write_mask = 1u32.wrapping_shl(component) & 0xf;
             }
             return;
         }

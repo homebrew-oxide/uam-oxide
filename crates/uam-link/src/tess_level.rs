@@ -52,7 +52,7 @@ impl Lower {
         };
         let ty = vector.ty();
         if let Some(index) = index.evaluate(ir) {
-            assign.write_mask = 1u32.wrapping_shl(index.u32(0));
+            assign.write_mask = 1u32.wrapping_shl(index.u32(0)) & 0xf;
         } else {
             let value = std::mem::replace(&mut assign.rhs, Rvalue::Error);
             assign.rhs = Rvalue::expr(Op::VectorInsert, ty, vec![vector.clone(), value, index]);
