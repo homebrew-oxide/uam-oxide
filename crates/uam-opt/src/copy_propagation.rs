@@ -119,23 +119,12 @@ impl CopyPropagation {
         self.entry(rhs).copies.insert(lhs);
     }
 
+    /// The write has already erased what was known about `lhs`.
     fn write_whole(&mut self, ir: &Ir, lhs: VarId, rhs: VarId) {
-        let is_vector = ir[lhs].ty.is_vector();
         let entry = self.entry(lhs);
-        if entry.whole == Some(rhs) {
-            return;
-        }
-        let old = entry.whole.replace(rhs);
-        let elements = entry.elements;
-        if is_vector {
+        entry.whole = Some(rhs);
+        if ir[lhs].ty.is_vector() {
             entry.elements = std::array::from_fn(|i| Some((rhs, i as u8)));
-        }
-        if let Some(old) = old {
-            self.entry(old).copies.remove(&lhs);
-        } else if is_vector {
-            for (old, _) in elements.into_iter().flatten() {
-                self.entry(old).copies.remove(&lhs);
-            }
         }
         self.entry(rhs).copies.insert(lhs);
     }
