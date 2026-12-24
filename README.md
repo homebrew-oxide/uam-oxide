@@ -99,6 +99,7 @@ The files, messages and exit codes match those of uam 1.1.0 byte for byte, with 
 | An output file cannot be written | An error message and exit code 1. The original ends with exit code 0 |
 | `--version` | Also names the version of uam-oxide |
 | Shaders that crash the original | They compile, or end with an error message. An example is an array of storage blocks with a dynamic index if none has binding 0 |
+| `min`, `max` and `clamp` of 64-bit integers with constants | The code is right. The original can lose a bound, so that `clamp(x, 3L, 5L)` always gives 5 |
 | Loops or `switch` nested deeper than about 20 levels | They compile. The time that the original needs doubles with each level |
 | Some shaders with branches | The result is always the same. The original reads memory that it has not set, so one delay in the code can change from run to run |
 

@@ -54,7 +54,8 @@ enum Order {
     Mixed,
 }
 
-/// The original does not know 64-bit integers here and crashes.
+/// The original does not know 64-bit integers here. What it does with them depends on the compiler
+/// that built it: some versions compare the bits as doubles, so `clamp(x, 3L, 5L)` becomes 5.
 #[doc(alias = "compare_components")]
 fn compare_component(a: &Constant, i: usize, b: &Constant, j: usize) -> std::cmp::Ordering {
     let order = match a.ty.base {
