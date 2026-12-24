@@ -1,0 +1,26 @@
+#version 460
+#extension GL_ARB_bindless_texture : require
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 1) in;
+struct Material { sampler2D albedo; sampler2DShadow shadow; vec4 factor; };
+layout(std140, binding = 0) uniform Materials { Material materials[3]; samplerCube cubes[2][2]; };
+layout(std430, binding = 1) coherent buffer Out { vec4 o[4]; uvec2 h[4]; uint64_t big; uint hits; };
+layout(bindless_sampler, binding = 2) uniform sampler2D bound[4];
+layout(bindless_image, rgba16f, binding = 1) uniform image2D target[2];
+layout(bound_sampler, binding = 0) uniform sampler3D volume;
+struct Pair { layout(r32ui) coherent uimage2D count; layout(rgba8) restrict volatile image2D color; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    Material m = materials[i];
+    o[0] = texture(m.albedo, vec2(0.5)) * m.factor + textureLod(m.shadow, vec3(0.5), 0.0);
+    o[1] = textureLod(cubes[i][1], vec3(0.5), 2.0) + textureGrad(materials[1].albedo, vec2(0.1), vec2(1.0), vec2(2.0));
+    h[0] = uvec2(bound[i]);
+    h[1] = uvec2(target[1]);
+    o[2] = texture(bound[1], vec2(0.25)) + imageLoad(target[i], ivec2(2)) + texture(volume, vec3(0.5));
+    Pair p;
+    p.count = uimage2D(h[2]);
+    p.color = image2D(h[3]);
+    hits = imageAtomicAdd(p.count, ivec2(1), 3u) + imageAtomicCompSwap(p.count, ivec2(2), 3u, 4u);
+    imageStore(p.color, ivec2(4), o[2]);
+    o[3] = vec4(textureSize(m.albedo, 1), textureQueryLevels(m.albedo), imageSize(p.color).x);
+}

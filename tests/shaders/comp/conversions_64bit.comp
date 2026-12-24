@@ -1,0 +1,17 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { ivec4 a; dvec4 b; i64vec4 c; u64vec4 d; vec4 e; uvec4 f; ivec4 o[8]; dvec4 p[8]; i64vec4 q[8]; u64vec4 r[8]; vec4 s[8]; };
+void main() {
+    bvec4 t = bvec4(a), u = bvec4(b), v = bvec4(c), w = bvec4(d);
+    o[0] = ivec4(t) + ivec4(u) + ivec4(v) + ivec4(w);
+    q[0] = i64vec4(t); r[0].xyz = u64vec3(u.zxy); q[1] = i64vec4(b); r[1] = u64vec4(b); q[2] = i64vec4(a.wzyx); r[2] = u64vec4(f);
+    q[3] = i64vec4(e); r[3] = u64vec4(e); q[4] = i64vec4(d); r[4] = u64vec4(c); q[5].x = int64_t(a.y); q[5].yz = i64vec2(f.zw);
+    p[0] = dvec4(a); p[1] = dvec4(f); p[2] = dvec4(e); p[3] = dvec4(c); p[4] = dvec4(d); p[5] = dvec4(t);
+    o[1] = ivec4(c); o[2] = ivec4(d); o[3] = ivec4(b); o[4] = ivec4(uvec4(c)); o[5] = ivec4(uvec4(d.wzyx)); o[6] = ivec4(uvec4(b));
+    s[0] = vec4(b); s[1] = vec4(c); s[2] = vec4(d); s[3].yz = vec2(b.zw);
+    p[6].x = packDouble2x32(f.xy); o[7].xy = ivec2(unpackDouble2x32(b.z)); q[6].x = packInt2x32(a.zw); r[6].y = packUint2x32(f.xw);
+    o[7].zw = unpackInt2x32(c.y); f.xy = unpackUint2x32(d.w); q[7] = doubleBitsToInt64(b); r[7] = doubleBitsToUint64(b); p[7] = int64BitsToDouble(c);
+    p[7] += uint64BitsToDouble(d.yxwz);
+    int e2; p[5].x += frexp(b.x, e2) + ldexp(b.y, a.x); o[0].x += e2;
+}

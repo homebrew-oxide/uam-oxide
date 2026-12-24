@@ -1,0 +1,23 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(r32i, binding = 0) coherent uniform iimage1D a;
+layout(r32i, binding = 1) volatile uniform iimage1DArray b;
+layout(r32ui, binding = 2) restrict uniform uimage2DArray c;
+layout(r32f, binding = 3) uniform image3D d;
+layout(rgba8, binding = 4) readonly uniform image2DMS e;
+layout(rgba8, binding = 5) writeonly uniform image2DMSArray f;
+layout(r32ui, binding = 6) uniform uimageCube g;
+layout(r32i, binding = 7) uniform iimageBuffer h;
+layout(std430, binding = 0) buffer Out { ivec4 o[4]; };
+void main() {
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    o[0].x = imageAtomicAdd(a, p.x, 1) + imageAtomicMin(b, p.xy, -2) + imageAtomicMax(b, p.xy, 5) + imageAtomicAnd(h, p.x, 7);
+    o[0].y = int(imageAtomicOr(c, p, 3u) + imageAtomicXor(g, p, 2u) + imageAtomicCompSwap(c, p, 1u, 2u) + imageAtomicMin(c, p, 7u));
+    o[0].z = int(imageAtomicExchange(d, p, 2.0)) + imageAtomicExchange(a, 3, 2);
+    imageStore(f, p, 3, imageLoad(e, p.xy, 2));
+    o[1] = ivec4(imageSize(a), imageSize(b), imageSize(c).z);
+    o[2] = ivec4(imageSize(d), imageSize(g).y);
+    o[3] = ivec4(imageSize(e), imageSize(f).z, imageSize(h));
+    o[3].x += imageSamples(e) + imageSamples(f);
+    imageStore(h, 4, ivec4(5));
+}

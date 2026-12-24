@@ -1,0 +1,16 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer B { dvec4 b; i64vec4 c; u64vec4 d; dvec4 p[4]; i64vec4 q[8]; u64vec4 r[8]; int i; mat4 m; dmat3 n; };
+void main() {
+    p[0] = sqrt(b) + inversesqrt(b.wzyx) + floor(b) * ceil(b) + fract(b) - round(b) + trunc(b) + sign(b) + abs(b);
+    p[1] = mix(b, p[2], 0.5lf) + fma(b, p[2], p[3]) + min(b, p[2]) / max(b, 1.0lf) + mod(b, p[3]) + clamp(b, 0.0lf, 1.0lf);
+    p[2] = mix(b, p[2], lessThan(b, p[3])) + dot(b, p[3]) + length(b.xyz) + dvec4(normalize(b.xy), cross(b.xyz, p[3].zxy).yz);
+    q[0] = c * q[1] + c / q[2] - c % q[3] + abs(c) + sign(c) + min(c, q[1]) + max(c, 3L) - (-c) + ~c + (c & q[1]) + (c | q[2]) + (c ^ q[3]);
+    r[0] = d * r[1] + d / r[2] - d % r[3] + min(d, r[1]) + max(d, 3UL) + ~d + (d & r[1]) + (d | r[2]) + (d ^ r[3]);
+    if (all(lessThan(c, q[1])) || any(greaterThanEqual(d, r[1]))) i++;
+    if (c == q[4] && d != r[4] && b != p[3]) i += 2;
+    if (c.x < q[4].y && d.z >= r[4].x && b.x > p[3].y) i += 3;
+    q[5] = mix(c, q[5], equal(c, q[6])); r[5].yz = i > 3 ? d.xy : r[6].zw;
+    n = n * transpose(n) + dmat3(2.0lf); p[3].xyz = n * b.xyz; n[i % 3] = b.xyz * n; n[1][i % 3] += determinant(n);
+}

@@ -1,0 +1,26 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+layout(local_size_x = 4) in;
+struct T { vec3 a; bool b; dvec3 c; int64_t d; mat3x4 e; };
+layout(std430, binding = 0) coherent buffer Data { uint n; T t[4]; int tail[]; } data[4];
+layout(std140, binding = 0) uniform Params { vec4 a; dvec4 b[3]; bvec3 c; i64vec2 d; mat4 e[2]; layout(row_major) mat3x2 f; } params[3];
+layout(std430, binding = 6) readonly restrict buffer In { uint index[]; };
+layout(std430, binding = 7) writeonly volatile buffer Out { dvec4 big[]; };
+void main() {
+    uint i = index[gl_LocalInvocationIndex];
+    uint j = index[i];
+    data[j].n += uint(data[i].tail.length()) + data[2].tail.length();
+    data[i].t[j].a = params[j].a.xyz + data[j].t[i].a;
+    data[i].t[j].b = !data[j].t[1].b || params[i].c[j];
+    data[i].t[j].c.y = params[j].b[i].y + data[1].t[i].c.z;
+    data[i].t[1].c = data[j].t[i].c.zxy;
+    data[1].t[j].d += params[i].d.y;
+    data[j].t[i].e[2] = params[j].e[i][j] + data[j].t[i].e[i];
+    data[j].t[i].e[j].z = params[i].f[j].x;
+    data[3].tail[i] = atomicAdd(data[j].tail[i], 3) + int(atomicCompSwap(data[i].n, i, j));
+    atomicMin(data[i].tail[j], int(j)); atomicMax(data[i].n, j); atomicAnd(data[2].n, 3u); atomicOr(data[2].n, i);
+    atomicXor(data[2].n, i); atomicExchange(data[2].n, i);
+    big[i] = params[2].b[1];
+    big[i].zw = params[i].b[j].xy;
+    big[j].x = 3.0lf;
+}

@@ -1,0 +1,14 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(r16i, binding = 0) uniform iimage2D a0;
+layout(r8i, binding = 1) uniform iimage2D a1;
+layout(std430, binding = 0) buffer Out { ivec4 o; };
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec4 s = ivec4(0);
+    s += imageLoad(a0, p);
+    imageStore(a0, p, s);
+    s += imageLoad(a1, p);
+    imageStore(a1, p, s);
+    o = s;
+}

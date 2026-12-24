@@ -1,0 +1,23 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(rg16_snorm, binding = 0) uniform image2D a0;
+layout(rg8_snorm, binding = 1) uniform image2D a1;
+layout(r16_snorm, binding = 2) uniform image2D a2;
+layout(r8_snorm, binding = 3) uniform image2D a3;
+layout(rgba8, binding = 4) uniform image2D a4;
+layout(std430, binding = 0) buffer Out { vec4 o; };
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    vec4 s = vec4(0);
+    s += imageLoad(a0, p);
+    imageStore(a0, p, s);
+    s += imageLoad(a1, p);
+    imageStore(a1, p, s);
+    s += imageLoad(a2, p);
+    imageStore(a2, p, s);
+    s += imageLoad(a3, p);
+    imageStore(a3, p, s);
+    s += imageLoad(a4, p);
+    imageStore(a4, p, s);
+    o = s;
+}
