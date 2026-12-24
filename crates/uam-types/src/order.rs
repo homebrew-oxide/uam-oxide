@@ -60,6 +60,19 @@ pub fn hash_order(hashes: &[u32]) -> Vec<usize> {
     table.into_iter().flatten().collect()
 }
 
+#[doc(alias = "_mesa_hash_string")]
+fn hash(key: &str) -> u32 {
+    key.bytes().fold(0x811c_9dc5, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+    })
+}
+
+/// Like [`hash_order`], for things that are found by their names.
+pub fn table_order(keys: &[&str]) -> Vec<usize> {
+    let hashes: Vec<_> = keys.iter().map(|key| hash(key)).collect();
+    hash_order(&hashes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,5 +81,27 @@ mod tests {
     fn follows_the_hashes() {
         assert_eq!(hash_order(&[7, 3, 12, 1]), [0, 3, 1, 2]);
         assert_eq!(hash_order(&[]), []);
+    }
+
+    #[test]
+    fn table_order_follows_the_hashes() {
+        let keys = [
+            "Lights",
+            "Camera",
+            "Material",
+            "Bones",
+            "Shadow",
+            "Fog",
+            "Scene",
+            "Particles",
+            "Tiles",
+            "Draw",
+            "A",
+            "B",
+        ];
+        assert_eq!(table_order(&keys[..2]), [1, 0]);
+        assert_eq!(table_order(&keys[..5]), [3, 2, 4, 0, 1]);
+        assert_eq!(table_order(&keys[..8]), [7, 3, 2, 4, 6, 5, 0, 1]);
+        assert_eq!(table_order(&keys), [2, 7, 9, 1, 4, 3, 10, 6, 0, 5, 8, 11]);
     }
 }

@@ -1,26 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2009 Intel Corporation
 
-//! Orders that decide the output: the one of the hash table of the original, and the one in which
-//! its sort leaves equal elements.
+//! The order in which the sort of the original leaves equal elements, which decides the output.
 
 use std::cmp::Ordering;
-
-use uam_types::hash_order;
-
-#[doc(alias = "_mesa_hash_string")]
-fn hash(key: &str) -> u32 {
-    key.bytes().fold(0x811c_9dc5, |hash, byte| {
-        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
-    })
-}
-
-/// The order in which the original walks over a hash table with these keys, all different, that
-/// were added one after the other.
-pub fn table_order(keys: &[&str]) -> Vec<usize> {
-    let hashes: Vec<_> = keys.iter().map(|key| hash(key)).collect();
-    hash_order(&hashes)
-}
 
 /// Sorts like `qsort` of the system that the original is compared on. Equal elements do not keep
 /// their order.
@@ -213,27 +196,5 @@ mod tests {
             heap_sort(&mut items, &|a, b| a.cmp(b));
             assert!(items.is_sorted());
         }
-    }
-
-    #[test]
-    fn table_order_follows_the_hashes() {
-        let keys = [
-            "Lights",
-            "Camera",
-            "Material",
-            "Bones",
-            "Shadow",
-            "Fog",
-            "Scene",
-            "Particles",
-            "Tiles",
-            "Draw",
-            "A",
-            "B",
-        ];
-        assert_eq!(table_order(&keys[..2]), [1, 0]);
-        assert_eq!(table_order(&keys[..5]), [3, 2, 4, 0, 1]);
-        assert_eq!(table_order(&keys[..8]), [7, 3, 2, 4, 6, 5, 0, 1]);
-        assert_eq!(table_order(&keys), [2, 7, 9, 1, 4, 3, 10, 6, 0, 5, 8, 11]);
     }
 }

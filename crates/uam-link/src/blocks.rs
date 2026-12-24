@@ -8,10 +8,9 @@ use std::collections::HashMap;
 use uam_ir::visit::{At, Flow, Visitor, VisitorMut, visit_list, visit_list_mut};
 use uam_ir::{Block, BlockMember, Ir, Rvalue, VarId, VarMode};
 use uam_types::context::MAX_SHADER_STORAGE_BLOCK_SIZE;
-use uam_types::{Packing, Type};
+use uam_types::{Packing, Type, table_order};
 
 use crate::Log;
-use crate::order::table_order;
 use crate::resource::{Part, PartCounter, ResourceVisitor, visit_type};
 
 /// More elements than this in an array of blocks are an error here. The limit for all blocks of a
