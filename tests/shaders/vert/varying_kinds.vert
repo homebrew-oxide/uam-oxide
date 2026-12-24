@@ -1,0 +1,43 @@
+#version 460
+struct S { float a; vec3 b; mat2 c; };
+layout(location = 0) in vec4 position;
+in vec2 uv;
+in mat4 instance;
+in float weights[3];
+out vec2 v_uv;
+out vec3 v_normal;
+flat out int v_index;
+flat out uvec3 v_ids;
+centroid out vec4 v_center;
+sample out float v_sample;
+noperspective out vec2 v_screen[3];
+out S v_struct;
+flat out dvec3 v_wide;
+flat out dmat2 v_wide_matrix;
+layout(location = 4) out vec4 v_fixed;
+layout(location = 9, component = 1) out vec2 v_part;
+layout(location = 9, component = 3) out float v_other;
+layout(location = 18) out Block { vec3 a; flat int b; layout(location = 21) vec4 c; } block;
+invariant gl_Position;
+void main() {
+    gl_Position = instance * position;
+    gl_PointSize = weights[1];
+    v_uv = uv;
+    v_normal = position.xyz;
+    v_index = gl_VertexID;
+    v_ids = uvec3(1u);
+    v_center = position;
+    v_sample = 1.0;
+    v_screen[gl_VertexID] = uv;
+    v_struct.a = 1.0;
+    v_struct.b = position.xyz;
+    v_struct.c = mat2(1.0);
+    v_wide = dvec3(1.0);
+    v_wide_matrix = dmat2(1.0);
+    v_fixed = position;
+    v_part = uv;
+    v_other = 1.0;
+    block.a = position.xyz;
+    block.b = 3;
+    block.c = position;
+}
