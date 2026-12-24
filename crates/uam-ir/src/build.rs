@@ -1,11 +1,81 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2012 Intel Corporation
 
-//! Short functions that make values. The type of the result follows from the operation.
+//! Short functions that make values. The type of the result follows from the operation. An
+//! [`Emitter`] adds instructions.
 
 use uam_types::{BaseType, Type};
 
-use crate::{Mask, Op, Rvalue};
+use crate::{Assign, Deref, Inst, Ir, List, Mask, NodeId, Op, Rvalue, VarMode};
+
+/// Where an [`Emitter`] puts instructions.
+#[derive(Clone, Copy, Debug)]
+pub enum To {
+    Before(NodeId),
+    End(List),
+}
+
+/// Adds instructions, each one behind the last.
+#[doc(alias = "ir_factory")]
+pub struct Emitter<'a> {
+    pub ir: &'a mut Ir,
+    pub to: To,
+}
+
+impl<'a> Emitter<'a> {
+    pub fn before(ir: &'a mut Ir, node: NodeId) -> Self {
+        Self {
+            ir,
+            to: To::Before(node),
+        }
+    }
+
+    pub fn end(ir: &'a mut Ir, list: List) -> Self {
+        Self {
+            ir,
+            to: To::End(list),
+        }
+    }
+
+    pub fn emit(&mut self, inst: Inst) -> NodeId {
+        let node = self.ir.new_node(inst);
+        match self.to {
+            To::Before(at) => self.ir.insert_before(at, node),
+            To::End(list) => self.ir.push_tail(list, node),
+        }
+        node
+    }
+
+    /// Declares a new temporary.
+    #[doc(alias = "make_temp")]
+    pub fn temp(&mut self, ty: Type) -> Deref {
+        let var = self.ir.new_var(ty, "", VarMode::Temporary);
+        self.emit(Inst::Variable(var));
+        self.ir.deref(var)
+    }
+
+    /// Declares a new temporary with a value.
+    pub fn temp_with(&mut self, value: impl Into<Rvalue>) -> Deref {
+        let value = value.into();
+        let temp = self.temp(value.ty());
+        self.emit(Inst::Assign(Assign::new(temp, value, None)));
+        temp
+    }
+
+    /// Writes all rows of `lhs`.
+    #[doc(alias = "assign")]
+    pub fn set(&mut self, lhs: impl Into<Rvalue>, rhs: impl Into<Rvalue>) {
+        let lhs = lhs.into();
+        let mask = (1 << lhs.ty().vector_elements) - 1;
+        self.set_masked(lhs, rhs, mask);
+    }
+
+    /// Writes the components of `lhs` that are in the mask. `rhs` has one component for each.
+    #[doc(alias = "assign")]
+    pub fn set_masked(&mut self, lhs: impl Into<Rvalue>, rhs: impl Into<Rvalue>, mask: u32) {
+        self.emit(Inst::Assign(Assign::with_mask(lhs, rhs, None, mask)));
+    }
+}
 
 fn numeric(base: BaseType, ty: Type) -> Type {
     Type::instance(base, ty.vector_elements.into(), 1, 0, false)

@@ -13,6 +13,11 @@ pub struct CloneMap {
 }
 
 impl Ir {
+    /// Copies a value. The types follow the types that the variables have now.
+    pub fn copy_value(&self, value: &Rvalue) -> Rvalue {
+        self.clone_value(value, &CloneMap::default())
+    }
+
     /// Copies a value. Variables that are in the map are replaced by their copies, and the types
     /// follow the types that the variables have now.
     pub fn clone_value(&self, value: &Rvalue, map: &CloneMap) -> Rvalue {
