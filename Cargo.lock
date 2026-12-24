@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "uam"
+version = "0.1.0"
+dependencies = [
+ "uam-check",
+ "uam-nv50",
+ "uam-tgsi",
+ "uam-types",
+]
+
+[[package]]
 name = "uam-ast"
 version = "0.1.0"
 dependencies = [
