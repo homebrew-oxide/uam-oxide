@@ -1,0 +1,19 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0, rgba8) uniform readonly image2DArray layers[3];
+layout(binding = 3, rgba8) uniform writeonly imageCube cube;
+layout(binding = 4, r32f) uniform imageCubeArray cubes;
+layout(binding = 5, rgba8) uniform readonly image2DMS samples[2];
+layout(binding = 7, rgba8) uniform readonly image2DMSArray sample_layers;
+layout(std140, binding = 8) uniform Input { int n; };
+layout(std430, binding = 0) buffer Result { ivec4 r[16]; };
+void main() {
+    r[0] = imageSize(layers[n]).xyzz;
+    r[1] = ivec4(imageSize(cube), 0, 0);
+    r[2] = imageSize(cubes).xyzz;
+    r[3] = ivec4(imageSize(samples[n]), imageSamples(samples[n]), imageSamples(sample_layers));
+    r[4] = imageSize(sample_layers).zyxx;
+    r[5] = ivec4(imageSize(cubes).z);
+    r[6] = ivec4(imageLoad(samples[n], ivec2(n), 1) + imageLoad(sample_layers, ivec3(n), n));
+    imageStore(cubes, ivec3(n), vec4(1.0));
+}

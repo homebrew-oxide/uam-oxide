@@ -1,0 +1,15 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0, rgba32ui) uniform readonly uimage2D rgba32ui_;
+layout(binding = 1, rgba16ui) uniform readonly uimage2D rgba16ui_;
+layout(binding = 2, rgb10_a2ui) uniform readonly uimage2D rgb10_a2ui_;
+layout(binding = 3, rgba8ui) uniform readonly uimage2D rgba8ui_;
+layout(binding = 4, rg32ui) uniform readonly uimage2D rg32ui_;
+layout(binding = 5, rg16ui) uniform readonly uimage2D rg16ui_;
+layout(binding = 6, rg8ui) uniform readonly uimage2D rg8ui_;
+layout(binding = 7, r32ui) uniform readonly uimage2D r32ui_;
+layout(std430, binding = 0) buffer Result { uvec4 r; };
+void main() {
+    ivec2 at = ivec2(gl_WorkGroupID.xy);
+    r = imageLoad(rgba32ui_, at) + imageLoad(rgba16ui_, at) + imageLoad(rgb10_a2ui_, at) + imageLoad(rgba8ui_, at) + imageLoad(rg32ui_, at) + imageLoad(rg16ui_, at) + imageLoad(rg8ui_, at) + imageLoad(r32ui_, at);
+}

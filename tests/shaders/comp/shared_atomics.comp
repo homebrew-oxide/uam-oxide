@@ -1,0 +1,21 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : enable
+layout(local_size_x = 4, local_size_y = 2) in;
+shared uint u[16];
+shared int i;
+shared vec4 f[4];
+layout(std430, binding = 1) buffer Buffer { uint a; int b; uint c[]; };
+layout(std140, binding = 8) uniform Input { uint n; int m; };
+void main() {
+    // Results that nothing reads.
+    atomicAdd(u[n], 1u); atomicCompSwap(u[1], 2u, n); atomicExchange(i, m); atomicAdd(a, 3u); atomicExchange(b, m); atomicCompSwap(c[n], 1u, 2u);
+    barrier();
+    c[0] = atomicMin(u[2], n) + atomicMax(u[3], n) + atomicAnd(u[4], n) + atomicOr(u[5], n) + atomicXor(u[6], n) + atomicExchange(u[n], 7u) + atomicCompSwap(u[n + 1u], 1u, 2u);
+    c[1] = uint(atomicMin(i, m) + atomicMax(i, m) + atomicAdd(i, -1));
+    memoryBarrierShared(); groupMemoryBarrier(); memoryBarrierBuffer(); memoryBarrierImage(); memoryBarrier();
+    c[2] = atomicMin(a, n) + atomicMax(c[n], n) + atomicAnd(c[3], n) + atomicOr(c[4], n) + atomicXor(c[5], n) + atomicExchange(c[n], 7u) + atomicCompSwap(c[n + 1u], 1u, 2u);
+    c[3] = uint(atomicMin(b, m) + atomicMax(b, m));
+    f[n] = vec4(gl_LocalInvocationID, gl_LocalInvocationIndex);
+    f[1].xy = f[n].zw; f[1].z = 1.0;
+    c[6] = floatBitsToUint(f[1].z + f[1].x) + gl_NumWorkGroups.y + gl_GlobalInvocationID.z + gl_WorkGroupSize.x + gl_WorkGroupID.y;
+}

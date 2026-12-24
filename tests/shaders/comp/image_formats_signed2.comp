@@ -1,0 +1,8 @@
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0, r8i) uniform readonly iimage2D r8i_;
+layout(std430, binding = 0) buffer Result { ivec4 r; };
+void main() {
+    ivec2 at = ivec2(gl_WorkGroupID.xy);
+    r = imageLoad(r8i_, at);
+}

@@ -1,0 +1,18 @@
+#version 460
+#extension GL_ARB_bindless_texture : enable
+layout(local_size_x = 1) in;
+layout(binding = 0, r32ui) uniform uimageBuffer texels;
+layout(binding = 1, r32i) uniform iimage1DArray lines;
+layout(binding = 2, r32i) uniform iimage3D volume;
+layout(binding = 3, rgba32f) uniform readonly image2DRect rect;
+layout(binding = 4, r32i) uniform iimage1D line;
+layout(std140, binding = 8) uniform Input { int n; uvec2 handle; };
+layout(std430, binding = 0) buffer Result { ivec4 r[16]; };
+void main() {
+    layout(rgba8) image2D bound = image2D(handle);
+    r[0] = ivec4(imageSize(texels), imageSize(lines), imageSize(line));
+    r[1] = ivec4(imageSize(volume), 0);
+    r[2] = ivec4(imageSize(rect), imageSize(bound));
+    r[3] = ivec4(imageLoad(rect, ivec2(n)) + imageLoad(bound, ivec2(n)));
+    r[4].x = imageAtomicAdd(lines, ivec2(n), 3) + imageAtomicMin(volume, ivec3(n), 3) + imageAtomicMax(line, n, 3);
+}

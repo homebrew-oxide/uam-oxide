@@ -1,0 +1,65 @@
+#version 460
+// The values set in the loop are constant, but only the code generator can tell.
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { ivec4 i[16]; uvec4 u[16]; vec4 f[16]; };
+layout(std140, binding = 8) uniform Input { int stop; ivec4 x; uvec4 y; vec4 z; };
+void main() {
+    int zero = 1, one = 2, seven = 3, minus = 4, eight = 5, large = 6;
+    uint uone = 1u, useven = 2u, ueight = 3u, high = 4u, mask = 5u;
+    float half_ = 1.0, two = 3.0, three = 4.0, fone = 5.0, fminus = 6.0;
+    while (true) {
+        zero = 0; one = 1; seven = 7; minus = -1; eight = 8; large = 100003;
+        uone = 1u; useven = 7u; ueight = 8u; high = 0x80000000u; mask = 0xffff0u;
+        half_ = 0.5; two = 2.0; three = 3.0; fone = 1.0; fminus = -1.0;
+        if (stop < 1) break;
+    }
+    // Two constants.
+    i[0] = ivec4(seven / eight, large / seven, large % seven, seven / zero);
+    i[1] = ivec4(min(seven, minus), max(seven, minus), min(minus, zero), max(large, one));
+    i[2] = ivec4(seven - eight, seven * minus, seven ^ minus, seven << eight);
+    i[3] = ivec4(bitCount(seven), findMSB(large), findMSB(minus * large), findLSB(eight));
+    i[4] = ivec4(bitfieldExtract(large, one, seven), bitfieldExtract(minus * large, eight, eight), bitfieldExtract(large, seven, zero), bitfieldExtract(minus, eight * 2, eight * 2));
+    i[5] = ivec4(bitfieldInsert(large, minus, seven, eight), bitfieldReverse(seven), minus >> eight, abs(minus));
+    u[0] = uvec4(useven / ueight, high / useven, high % useven, min(high, useven));
+    u[1] = uvec4(max(high, useven), useven - ueight, findMSB(high), findMSB(useven - uone * 7u));
+    u[2] = uvec4(bitCount(high | useven), bitfieldExtract(high, zero, eight * 4), useven << ueight, high >> ueight);
+    uint carry, product_high, product_low;
+    int signed_high, signed_low;
+    umulExtended(high, useven, product_high, product_low);
+    imulExtended(large, large * minus, signed_high, signed_low);
+    u[3] = uvec4(product_high, product_low, signed_high, signed_low);
+    f[0] = vec4(two * three + half_, pow(two, three), pow(three / 0.0, half_), fma(two, three, fminus));
+    f[1] = vec4(clamp(two, 0.0, 1.0), clamp(half_ * fone, 0.0, 1.0), clamp(fminus, 0.0, 1.0), sqrt(two));
+    f[2] = vec4(sin(two), cos(two), log2(three), exp2(three));
+    f[3] = vec4(inversesqrt(two), abs(fminus), -three, fract(half_ + three));
+    // One constant.
+    i[6] = ivec4(x.x / one, x.x / minus, x.x / zero, x.x / seven);
+    i[7] = ivec4(x.x % eight, x.x % seven, x.x / (minus * 2), x.x / (minus * 7));
+    i[8] = ivec4(x.x * large << 2, (x.x + seven) << 3, (x.x - x.y) << one, (seven - x.x) << 2);
+    i[9] = ivec4(x.x & zero, minus & x.x, x.x & minus, (x.x >> seven) & 0xff);
+    i[10] = ivec4(x.x * minus, x.x * (one + 1), x.x * (minus * 2), x.x * (minus * 3));
+    i[11] = ivec4(x.x * 9, x.x * 1000 + x.y, x.x * eight + x.y, x.x * seven + x.y);
+    i[12] = ivec4(x.x * 9 + x.y, (x.x << 4) >> 4, (x.x << 3) << eight, (x.x << eight) & ~0xff);
+    u[4] = uvec4(y.x / uone, y.x / ueight, y.x / useven, y.x % ueight);
+    u[5] = uvec4((y.x >> 8) << ueight, y.x & mask, (y.x << 12) & mask, y.x / 3u + y.y / 11u);
+    umulExtended(y.x, ueight, product_high, product_low);
+    imulExtended(x.x, one, signed_high, signed_low);
+    u[6] = uvec4(product_high, product_low, signed_high, signed_low);
+    umulExtended(y.y, uone, product_high, product_low);
+    imulExtended(x.y, zero, signed_high, signed_low);
+    u[7] = uvec4(product_high, product_low, signed_high, signed_low);
+    imulExtended(x.z, eight, signed_high, signed_low);
+    u[8] = uvec4(signed_high, signed_low, uaddCarry(y.z, high, carry), carry);
+    f[4] = z * two * three;
+    f[5] = vec4(z.x * fone, z.x * fminus, -z.x * fminus, abs(z.x) * fone);
+    f[6] = vec4(z.x * two, z.x * -two, z.x * 0.0 * half_, z.x + 0.0 * fone);
+    f[7] = vec4(fma(z.x, fone, z.y), fma(z.x, fminus, z.y), fma(z.x, zero, z.y), z.x * z.y * two);
+    f[8] = vec4(z.x * z.y * -4.0 * fone, (z.x * half_) * z.y, (z.x * -two) * z.y, clamp(z.x * z.y * 8.0, 0.0, 1.0));
+    f[9] = vec4(clamp(z.x * fone, 0.0, 1.0), clamp(fone + z.x * 0.0, 0.0, 1.0), clamp(fma(two, half_, z.x), 0.0, 1.0), 0.0);
+    // Conversions.
+    f[10] = vec4(seven, minus, high, useven);
+    f[11] = vec4(large & 0xffff, bitfieldExtract(large, 0, 16), bitfieldExtract(minus, 16, 16), high >> 16);
+    f[12] = vec4(large & 0xff, bitfieldExtract(large, 8, 8), (large >> 8) & 0xff, uint(large) >> 24);
+    i[13] = ivec4(three * half_, fminus * 2.5, 1e10 * three, -1e10 * three);
+    u[9] = uvec4(three * half_, 1e10 * three, uint(fone), uint(half_ * 3.0));
+}

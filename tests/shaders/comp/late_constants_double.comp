@@ -1,0 +1,29 @@
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+// The values set in the loop are constant, but only the code generator can tell.
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Result { dvec4 d[8]; u64vec4 w[8]; vec4 f; ivec4 i; };
+layout(std140, binding = 8) uniform Input { int stop; dvec4 x; u64vec4 y; i64vec4 z; };
+void main() {
+    double two = 1.0lf, third = 2.0lf, minus = 3.0lf, zero = 4.0lf, one = 5.0lf;
+    uint64_t seven = 1ul, big = 2ul;
+    int64_t negative = 3l;
+    while (true) {
+        two = 2.0lf; third = 1.0lf / 3.0lf; minus = -1.5lf; zero = 0.0lf; one = 1.0lf;
+        seven = 7ul; big = 0x123456789abcdeful; negative = -5l;
+        if (stop < 1) break;
+    }
+    d[0] = dvec4(two * third, two + third, two - third, fma(two, third, minus));
+    d[1] = dvec4(max(two, third), min(two, third), max(minus, two), min(minus, two));
+    d[2] = dvec4(x.x * two, x.x * one, x.x * zero, x.x * -one);
+    d[3] = dvec4(x.x + zero, zero - x.x, fma(x.x, one, x.y), fma(x.x, zero, x.y));
+    d[4] = dvec4(-two, abs(minus), sqrt(two), 1.0lf / two);
+    d[5] = dvec4(float(two), 3, 5u, clamp(x.y, zero, one));
+    w[0] = u64vec4(seven * big, seven + big, seven - big, y.x * seven);
+    w[1] = u64vec4(y.x * 8ul, y.x * 3ul, y.x * 1ul, y.x * 0ul);
+    w[2] = u64vec4(y.x * y.y + y.z, y.x * seven + y.y, uint64_t(uint(y.x)) * uint64_t(uint(y.y)) + y.z, y.w + 0ul);
+    w[3] = u64vec4(z.x * z.y + z.z, z.x * negative, negative + z.y, -z.y);
+    w[4] = u64vec4(abs(z.x), sign(z.y), min(z.x, z.y), max(y.x, y.y));
+    f = vec4(two, third, minus, float(big));
+    i = ivec4(two, int(seven), y.x < y.y, z.x >= z.y);
+}
