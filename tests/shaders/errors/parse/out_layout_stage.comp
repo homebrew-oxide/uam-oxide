@@ -1,0 +1,4 @@
+//: 0:4(1): error: out layout qualifiers only valid in geometry, tessellation, vertex and fragment shaders
+//: 0:4(1): error: invalid output layout qualifiers used
+#version 460
+layout(vertices = 3) out;

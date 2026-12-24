@@ -1,0 +1,5 @@
+//: 0:4(8): error: qualifier `local_size_variable` requires ARB_compute_variable_group_size
+//: 0:5(9): error: syntax error, unexpected ';'
+#version 460
+layout(local_size_variable) in;
+int a = ;
