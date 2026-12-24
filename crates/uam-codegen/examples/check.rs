@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 use uam_check::Dump;
-use uam_codegen::SSA_STEPS;
+use uam_codegen::{POST_RA_STEPS, SSA_STEPS};
 use uam_nv50::{ProgInfo, Program};
 
 /// What the original leaves uninitialized in new instructions.
@@ -35,7 +35,7 @@ fn check(dump: &Dump) -> Result<bool, String> {
     compare(dump, "mir-tgsi", &prog)?;
     prog.parse_driver_info();
     check_alone(dump, &prog.driver)?;
-    for name in ["mir-legal-pre", "mir-ssa", "mir-opt"] {
+    for name in ["mir-legal-pre", "mir-ssa", "mir-opt", "mir-legal-ssa"] {
         let run = step(name).ok_or("no step")?;
         run(&mut prog);
         compare(dump, name, &prog)?;
@@ -65,13 +65,19 @@ fn check_alone(dump: &Dump, driver: &ProgInfo) -> Result<(), String> {
 /// The function whose result has this name.
 fn step(name: &str) -> Option<fn(&mut Program)> {
     if let Some(pass) = name.strip_prefix("pass-") {
-        let step = SSA_STEPS.iter().find(|step| step.name == pass)?;
+        let step = SSA_STEPS
+            .iter()
+            .chain(&POST_RA_STEPS)
+            .find(|step| step.name == pass)?;
         return Some(step.run);
     }
     Some(match name {
         "mir-legal-pre" => uam_codegen::legalize_pre_ssa,
         "mir-ssa" => uam_codegen::convert_to_ssa,
         "mir-opt" => |prog| uam_codegen::optimize_ssa(prog, LEVEL),
+        "mir-legal-ssa" => uam_codegen::legalize_ssa,
+        "mir-legal-post" => uam_codegen::legalize_post_ra,
+        "mir-opt-post" => |prog| uam_codegen::optimize_post_ra(prog, LEVEL),
         _ => return None,
     })
 }

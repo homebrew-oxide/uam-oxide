@@ -10,8 +10,11 @@ mod dead_code;
 mod late;
 mod load;
 mod memory;
+mod post_ra;
 
 use uam_nv50::{InsnId, Modifier, Op, Program, ValueId};
+
+use crate::def_uses;
 
 /// A step of the optimizer.
 #[derive(Clone, Copy, Debug)]
@@ -54,6 +57,21 @@ pub fn optimize_ssa(prog: &mut Program, level: u32) {
     }
 }
 
+/// The steps of [`optimize_post_ra`] in order.
+pub const POST_RA_STEPS: [Step; 3] = [
+    step("FlatteningPass", 2, post_ra::flatten),
+    step("PostRaLoadPropagation", 2, post_ra::propagate_loads),
+    step("PostRADualIssue", 2, post_ra::pair),
+];
+
+/// Optimizes a program that has its registers.
+#[doc(alias = "optimizePostRA")]
+pub fn optimize_post_ra(prog: &mut Program, level: u32) {
+    for step in POST_RA_STEPS.iter().filter(|step| step.level <= level) {
+        (step.run)(prog);
+    }
+}
+
 /// Visits the instructions of all blocks except for the phi functions.
 fn for_each_insn(prog: &mut Program, mut visit: impl FnMut(&mut Program, InsnId)) {
     for bb in prog.func.cfg.dfs(true) {
@@ -73,11 +91,6 @@ fn origin(prog: &Program, insn: InsnId, s: usize) -> Option<InsnId> {
 /// The only instruction that writes an operand.
 fn unique_origin(prog: &Program, insn: InsnId, s: usize) -> Option<InsnId> {
     prog.unique_insn(prog[insn].src(s)?)
-}
-
-/// How many instructions read a result.
-fn def_uses(prog: &Program, insn: InsnId, d: usize) -> usize {
-    prog[insn].def(d).map_or(0, |def| prog[def].ref_count())
 }
 
 /// Replaces an instruction that only copies a value by that value.

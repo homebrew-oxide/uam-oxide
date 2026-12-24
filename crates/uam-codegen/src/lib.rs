@@ -11,8 +11,10 @@
 
 mod build;
 mod convert;
+mod legalize;
 mod lower;
 mod opt;
+mod post_ra;
 mod scan;
 mod ssa;
 mod tables;
@@ -20,9 +22,12 @@ mod tables;
 use std::fmt;
 
 pub use convert::from_tgsi;
+pub use legalize::legalize_ssa;
 pub use lower::legalize_pre_ssa;
-pub use opt::{SSA_STEPS, Step, optimize_ssa};
+pub use opt::{POST_RA_STEPS, SSA_STEPS, Step, optimize_post_ra, optimize_ssa};
+pub use post_ra::legalize_post_ra;
 pub use ssa::convert_to_ssa;
+use uam_nv50::{InsnId, Program};
 use uam_tgsi::Opcode;
 
 /// Why a program cannot be compiled.
@@ -46,3 +51,8 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+/// How many instructions read a result.
+fn def_uses(prog: &Program, insn: InsnId, d: usize) -> usize {
+    prog[insn].def(d).map_or(0, |def| prog[def].ref_count())
+}
