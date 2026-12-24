@@ -18,6 +18,8 @@ pub struct Program {
     pub info: StageInfo,
     pub early_fragment_tests: bool,
     pub depth_layout: DepthLayout,
+    /// A bit for each equation of `blend_support`.
+    pub blend_support: u32,
     /// The size of the shared variables of a compute shader in bytes.
     pub shared_size: u32,
     pub uniform_blocks: Vec<Block>,

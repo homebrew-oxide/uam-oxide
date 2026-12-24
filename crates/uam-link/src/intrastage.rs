@@ -63,6 +63,7 @@ pub(crate) fn link(mut shader: Shader, log: &mut Log) -> Option<Program> {
             && has_layout
             && (shader.early_fragment_tests || shader.post_depth_coverage),
         depth_layout: DepthLayout::None,
+        blend_support: if has_layout { shader.blend_support } else { 0 },
         shared_size: 0,
         uniform_blocks,
         storage_blocks,
