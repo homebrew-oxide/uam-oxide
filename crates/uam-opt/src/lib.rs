@@ -7,6 +7,7 @@
 //! the name that it has in the original. The result tells whether the pass changed something. It
 //! decides how often loops around the passes run, so it is a part of the behavior.
 
+mod algebraic;
 mod branches;
 mod constant_folding;
 mod constant_propagation;
@@ -17,9 +18,14 @@ mod dead_functions;
 mod inline;
 mod instructions;
 mod invariance;
+mod minmax;
+mod rebalance;
 mod structure_splitting;
+mod swizzle;
 mod tree_grafting;
+mod vector_insert;
 
+pub use algebraic::do_algebraic;
 pub use branches::{do_if_simplification, opt_conditional_discard, opt_flatten_nested_if_blocks};
 pub use constant_folding::do_constant_folding;
 pub use constant_propagation::do_constant_propagation;
@@ -30,5 +36,9 @@ pub use dead_functions::do_dead_functions;
 pub use inline::do_function_inlining;
 pub use instructions::{Lower, lower_instructions};
 pub use invariance::propagate_invariance;
+pub use minmax::do_minmax_prune;
+pub use rebalance::do_rebalance_tree;
 pub use structure_splitting::do_structure_splitting;
+pub use swizzle::{do_vec_index_to_swizzle, optimize_swizzles};
 pub use tree_grafting::do_tree_grafting;
+pub use vector_insert::lower_vector_insert;
