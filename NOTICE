@@ -1,0 +1,8 @@
+uam-oxide is a Rust rewrite of uam.
+
+Upstream: https://github.com/devkitPro/uam
+Based on commit: 5a5afc2
+
+This is an altered version and not the original software. The upstream
+license and copyright notices apply and are kept in LICENSE. The larger part
+of uam comes from Mesa 19.0.8 (https://mesa3d.org), under the MIT license.

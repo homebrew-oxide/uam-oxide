@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT AND Zlib"
+repository = "https://github.com/homebrew-oxide/uam-oxide"
+
+[workspace.dependencies]
+uam-ast = { path = "crates/uam-ast" }
+uam-check = { path = "crates/uam-check" }
+uam-ir = { path = "crates/uam-ir" }
+uam-nv50 = { path = "crates/uam-nv50" }
+uam-tgsi = { path = "crates/uam-tgsi" }
+uam-types = { path = "crates/uam-types" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
