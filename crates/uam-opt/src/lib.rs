@@ -36,6 +36,8 @@ mod shared_memory;
 mod structure_splitting;
 mod swizzle;
 mod tree_grafting;
+mod variable_index;
+mod vec_index;
 mod vector_insert;
 
 pub use algebraic::do_algebraic;
@@ -64,4 +66,6 @@ pub use shared_memory::lower_shared_reference;
 pub use structure_splitting::do_structure_splitting;
 pub use swizzle::{do_vec_index_to_swizzle, optimize_swizzles};
 pub use tree_grafting::do_tree_grafting;
+pub use variable_index::lower_variable_index_to_cond_assign;
+pub use vec_index::{do_vec_index_to_cond_assign, lower_vector_derefs};
 pub use vector_insert::lower_vector_insert;
