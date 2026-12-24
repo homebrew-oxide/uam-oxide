@@ -8,6 +8,8 @@ use uam_ir::visit::{
 };
 use uam_ir::{Assign, Inst, Ir, List, NodeId, Rvalue, SigId, VarId, VarMode};
 
+use crate::changes::{Changes, MAX_NESTED_LOOPS, Writes};
+
 /// Uses the source of a copy in the place of the copy, for whole variables and for each component
 /// of a vector.
 pub fn do_copy_propagation_elements(ir: &mut Ir) -> bool {
@@ -15,11 +17,11 @@ pub fn do_copy_propagation_elements(ir: &mut Ir) -> bool {
         copies: vec![Copies::default()],
         kills: HashMap::new(),
         killed_all: false,
-        progress: false,
+        changes: Changes::default(),
     };
     let body = ir.body;
     visit_list_mut(&mut v, ir, body);
-    v.progress
+    v.changes.count != 0
 }
 
 /// What a variable is a copy of, and which variables are copies of it.
@@ -46,7 +48,7 @@ struct CopyPropagation {
     /// The components of variables that the current block writes.
     kills: HashMap<VarId, u32>,
     killed_all: bool,
-    progress: bool,
+    changes: Changes,
 }
 
 impl CopyPropagation {
@@ -135,12 +137,7 @@ impl CopyPropagation {
     }
 
     /// Visits a list with its own state and returns what the list writes.
-    fn visit_block(
-        &mut self,
-        ir: &mut Ir,
-        list: List,
-        copies: Copies,
-    ) -> (HashMap<VarId, u32>, bool) {
+    fn visit_block(&mut self, ir: &mut Ir, list: List, copies: Copies) -> Writes {
         let kills = std::mem::take(&mut self.kills);
         let killed_all = std::mem::replace(&mut self.killed_all, false);
         self.copies.push(copies);
@@ -152,13 +149,32 @@ impl CopyPropagation {
         )
     }
 
-    #[doc(alias = "handle_loop")]
-    fn visit_loop(&mut self, ir: &mut Ir, body: List, has_outer: bool) {
+    fn visit_loop(&mut self, ir: &mut Ir, body: List) {
+        if self.changes.loops == MAX_NESTED_LOOPS {
+            self.kill_all((HashMap::new(), true));
+            return;
+        }
+        self.changes.loops += 1;
+        // Copies from in front of the loop count only if the loop does not write them, which the
+        // first visit finds out.
+        let writes = self.changes.settled(body).unwrap_or_else(|| {
+            let before = self.changes.count;
+            let writes = self.visit_block(ir, body, Copies::default());
+            self.changes.settle(body, before, &writes);
+            writes
+        });
+        self.kill_all(writes);
         let copies = Copies {
-            has_outer,
+            has_outer: true,
             ..Copies::default()
         };
-        let (kills, killed_all) = self.visit_block(ir, body, copies);
+        let writes = self.visit_block(ir, body, copies);
+        self.kill_all(writes);
+        self.changes.loops -= 1;
+    }
+
+    #[doc(alias = "handle_loop")]
+    fn kill_all(&mut self, (kills, killed_all): Writes) {
         if killed_all {
             self.erase_all();
             self.killed_all = true;
@@ -232,7 +248,7 @@ impl VisitorMut for CopyPropagation {
             && let Some(source) = self.read(deref.var).and_then(|entry| entry.whole)
         {
             deref.var = source;
-            self.progress = true;
+            self.changes.count += 1;
         }
         Flow::Continue
     }
@@ -278,7 +294,7 @@ impl VisitorMut for CopyPropagation {
             return;
         }
         *value = Rvalue::swizzle(ir.deref(source), sources, count as u32);
-        self.progress = true;
+        self.changes.count += 1;
     }
 
     fn enter_signature(&mut self, ir: &mut Ir, sig: SigId) -> Flow {
@@ -338,10 +354,7 @@ impl VisitorMut for CopyPropagation {
                 Flow::Skip
             }
             &mut Inst::Loop(body) => {
-                // Copies from in front of the loop count only if the loop does not write them,
-                // which the first visit finds out.
-                self.visit_loop(ir, body, false);
-                self.visit_loop(ir, body, true);
+                self.visit_loop(ir, body);
                 Flow::Skip
             }
             _ => Flow::Continue,

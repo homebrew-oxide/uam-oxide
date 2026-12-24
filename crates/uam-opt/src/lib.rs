@@ -14,6 +14,7 @@ mod blocks;
 mod branches;
 mod buffer_access;
 mod builtin_variables;
+mod changes;
 mod common;
 mod const_arrays;
 mod constant_folding;

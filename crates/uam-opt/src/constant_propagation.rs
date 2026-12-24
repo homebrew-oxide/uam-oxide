@@ -8,6 +8,7 @@ use uam_ir::visit::{
 };
 use uam_ir::{Assign, Constant, Inst, Ir, List, NodeId, Rvalue, SigId, VarId, VarMode};
 
+use crate::changes::{Changes, MAX_NESTED_LOOPS, Writes};
 use crate::constant_folding::fold;
 
 /// Uses the constants that were written to a scalar or a vector where it is read.
@@ -15,7 +16,7 @@ pub fn do_constant_propagation(ir: &mut Ir) -> bool {
     let mut v = ConstantPropagation::default();
     let body = ir.body;
     visit_list_mut(&mut v, ir, body);
-    v.progress
+    v.changes.count != 0
 }
 
 /// The bits of the components of variables that are known.
@@ -28,19 +29,19 @@ struct ConstantPropagation {
     /// The components of variables that the current block writes.
     kills: HashMap<VarId, u32>,
     killed_all: bool,
-    progress: bool,
+    changes: Changes,
 }
 
 impl ConstantPropagation {
     #[doc(alias = "constant_folding")]
     fn fold(&mut self, ir: &Ir, value: &mut Rvalue) {
-        self.progress |= fold(ir, value);
+        self.changes.count += u64::from(fold(ir, value));
         if value.as_var().is_some()
             && !value.ty().is_array()
             && let Some(constant) = value.evaluate(ir)
         {
             *value = constant.into();
-            self.progress = true;
+            self.changes.count += 1;
         }
     }
 
@@ -79,12 +80,7 @@ impl ConstantPropagation {
     }
 
     /// Visits a list with its own state and returns what the list writes.
-    fn visit_block(
-        &mut self,
-        ir: &mut Ir,
-        list: List,
-        known: Known,
-    ) -> (HashMap<VarId, u32>, bool) {
+    fn visit_block(&mut self, ir: &mut Ir, list: List, known: Known) -> Writes {
         let known = std::mem::replace(&mut self.known, known);
         let kills = std::mem::take(&mut self.kills);
         let killed_all = std::mem::replace(&mut self.killed_all, false);
@@ -96,9 +92,28 @@ impl ConstantPropagation {
         )
     }
 
+    fn visit_loop(&mut self, ir: &mut Ir, body: List) {
+        if self.changes.loops == MAX_NESTED_LOOPS {
+            self.kill_all(ir, (HashMap::new(), true));
+            return;
+        }
+        self.changes.loops += 1;
+        // Constants from in front of the loop count only if the loop does not write the variable,
+        // which the first visit finds out.
+        let writes = self.changes.settled(body).unwrap_or_else(|| {
+            let before = self.changes.count;
+            let writes = self.visit_block(ir, body, Known::new());
+            self.changes.settle(body, before, &writes);
+            writes
+        });
+        self.kill_all(ir, writes);
+        let writes = self.visit_block(ir, body, self.known.clone());
+        self.kill_all(ir, writes);
+        self.changes.loops -= 1;
+    }
+
     #[doc(alias = "handle_loop")]
-    fn visit_loop(&mut self, ir: &mut Ir, body: List, known: Known) {
-        let (kills, killed_all) = self.visit_block(ir, body, known);
+    fn kill_all(&mut self, ir: &Ir, (kills, killed_all): Writes) {
         if killed_all {
             self.known.clear();
             self.killed_all = true;
@@ -139,7 +154,7 @@ impl VisitorMut for ConstantPropagation {
         }
         if let Some(constant) = self.propagate(value) {
             *value = constant.into();
-            self.progress = true;
+            self.changes.count += 1;
         }
         self.fold(ir, value);
     }
@@ -161,12 +176,11 @@ impl VisitorMut for ConstantPropagation {
                         continue;
                     }
                     // Only an argument that is not replaced as a whole is visited.
-                    let before = std::mem::replace(&mut self.progress, false);
+                    let before = self.changes.count;
                     self.replace(ir, arg, At::read(node));
-                    if !self.progress {
+                    if self.changes.count == before {
                         visit_value_mut(self, ir, arg, At::read(node));
                     }
-                    self.progress |= before;
                 }
                 self.known.clear();
                 self.killed_all = true;
@@ -188,10 +202,7 @@ impl VisitorMut for ConstantPropagation {
                 Flow::Skip
             }
             &mut Inst::Loop(body) => {
-                // Constants from in front of the loop count only if the loop does not write the
-                // variable, which the first visit finds out.
-                self.visit_loop(ir, body, Known::new());
-                self.visit_loop(ir, body, self.known.clone());
+                self.visit_loop(ir, body);
                 Flow::Skip
             }
             _ => Flow::Continue,
