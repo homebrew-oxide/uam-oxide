@@ -330,7 +330,7 @@ impl Rvalue {
     }
 
     /// The memory for this value, see [`crate::Ir::is_too_large`].
-    pub(crate) fn size(&self) -> usize {
+    pub fn size(&self) -> usize {
         match self {
             Self::Error | Self::Var(_) => 1,
             Self::Constant(constant) => constant.size(),

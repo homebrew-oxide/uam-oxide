@@ -77,3 +77,18 @@ fn huge_sizes() {
     let mut state = uam_parse::parse(source.as_bytes(), Stage::Vertex);
     assert!(uam_hir::compile(&mut state).is_some(), "{}", state.info_log);
 }
+
+/// Each element is compared alone.
+#[test]
+fn comparison_of_large_arrays() {
+    let compare = |size| {
+        let arrays = format!("float c[{size}][2], d[{size}][2]; ");
+        translate(1, &arrays, "b = c == d", "")
+    };
+    assert_eq!(compare("1000"), Ok(()));
+    for size in ["20000", "0x7fffffff"] {
+        let messages = compare(size).unwrap_err();
+        let message = "error: operands of `==' are too large to be compared\n";
+        assert!(messages.contains(message), "{messages}");
+    }
+}

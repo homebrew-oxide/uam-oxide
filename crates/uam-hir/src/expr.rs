@@ -369,6 +369,12 @@ impl Hir<'_> {
         } else if either(Type::contains_opaque, &a, &b) {
             self.error(e.loc, "opaque type comparisons forbidden");
             false
+        } else if !can_be_compared(&a, &b) {
+            self.error(
+                e.loc,
+                format_args!("operands of `{name}' are too large to be compared"),
+            );
+            false
         } else {
             true
         };
@@ -396,22 +402,34 @@ impl Hir<'_> {
         };
         if ty.is_array() {
             for i in 0..ty.length {
-                let a = Rvalue::index(self.ir.copy_value(&a), i);
-                let b = Rvalue::index(self.ir.copy_value(&b), i);
+                let (a, b) = (self.part(&a, i), self.part(&b, i));
                 add(self.compare(op, a, b));
             }
             self.mark_whole_array_access(&a);
             self.mark_whole_array_access(&b);
         } else if ty.is_record() {
-            for member in ty.members() {
-                let a = Rvalue::field(self.ir.copy_value(&a), member.name);
-                let b = Rvalue::field(self.ir.copy_value(&b), member.name);
+            for i in 0..ty.members().len() as u32 {
+                let (a, b) = (self.part(&a, i), self.part(&b, i));
                 add(self.compare(op, a, b));
             }
         } else if ty.is_numeric() || ty.is_boolean() {
             return binop(op, a, b);
         }
         result.unwrap_or_else(|| true.into())
+    }
+
+    /// An element of an array or a member of a structure. Copies of a whole constant for each of
+    /// them would need too much memory.
+    fn part(&mut self, value: &Rvalue, i: u32) -> Rvalue {
+        let constant = value.as_constant();
+        if let Some(part) = constant.and_then(|c| c.elements.get(i as usize)) {
+            return part.clone().into();
+        }
+        let copy = self.ir.copy_value(value);
+        match value.ty().members().get(i as usize) {
+            Some(member) => Rvalue::field(copy, member.name),
+            None => Rvalue::index(copy, i),
+        }
     }
 
     /// An operand that has to be a scalar `bool`. `name` says which one it is.
@@ -790,4 +808,27 @@ fn fits_unsized(mut to: Type, mut from: Type) -> bool {
         (to, from) = (to_element, from_element);
     }
     is_unsized
+}
+
+/// Whether the comparison of each member and each element ends in reasonable time and memory. The
+/// original does not for sizes above these.
+fn can_be_compared(a: &Rvalue, b: &Rvalue) -> bool {
+    const MAX_PARTS: usize = 1 << 15;
+    // In the units of `Ir::is_too_large`.
+    const MAX_SIZE: usize = 22 << 20;
+    let copied = |value: &Rvalue| value.as_constant().map_or(value.size(), |_| 1);
+    let parts = parts(a.ty());
+    parts <= MAX_PARTS && parts * (copied(a) + copied(b)) <= MAX_SIZE
+}
+
+/// How many scalars, vectors and matrices a type has.
+fn parts(ty: Type) -> usize {
+    if let Some(element) = ty.element() {
+        parts(element).saturating_mul(ty.length as usize)
+    } else if ty.is_record() {
+        let members = ty.members().iter();
+        members.fold(0, |sum: usize, m| sum.saturating_add(parts(m.ty)))
+    } else {
+        1
+    }
 }
