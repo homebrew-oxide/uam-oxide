@@ -296,7 +296,7 @@ impl Folder<'_> {
             }
             Op::Mad | Op::Fma => match ty {
                 F32 => bits(a.f32() * b.f32() * power(insn.post_factor) + c.f32()),
-                F64 => a.f64().mul_add(b.f64(), c.f64()).to_bits(),
+                F64 => (a.f64() * b.f64() + c.f64()).to_bits(),
                 S32 | U32 => {
                     let product = if insn.sub_op == sub_op::MUL_HIGH {
                         multiply_high(ty, a, b)

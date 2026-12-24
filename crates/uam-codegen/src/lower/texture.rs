@@ -244,6 +244,7 @@ impl Lowering<'_> {
     fn quad_texture(&mut self, insn: InsnId) {
         const ACROSS: u16 = quad_op([QUAD_MOV2, QUAD_ADD, QUAD_MOV2, QUAD_ADD]);
         const DOWN: u16 = quad_op([QUAD_MOV2, QUAD_MOV2, QUAD_ADD, QUAD_ADD]);
+        let quad = self.imm(SHFL_BOUND_QUAD);
         self.prog[insn].op = Op::Tex;
         let tex = self.tex(insn);
         let target = tex.target;
@@ -260,29 +261,23 @@ impl Lowering<'_> {
         let coords: Vec<_> = (0..dim).map(|_| self.scratch()).collect();
         let [layer, shadow, delta] = [self.scratch(), self.scratch(), self.scratch()];
         let mut results = vec![[None; 4]; dsts.len()];
-        for lane in 0..4 {
+        for l in 0..4 {
+            let lane = self.imm(l);
             self.op0(Op::Quadon);
-            if lane != 0 {
+            if l != 0 {
                 if target.is_array() {
-                    self.op3(Op::Shfl, F32, layer, srcs[0], lane, SHFL_BOUND_QUAD);
+                    self.op3(Op::Shfl, F32, layer, srcs[0], lane, quad);
                 }
                 if target.is_shadow() {
-                    self.op3(
-                        Op::Shfl,
-                        F32,
-                        shadow,
-                        srcs[reference],
-                        lane,
-                        SHFL_BOUND_QUAD,
-                    );
+                    self.op3(Op::Shfl, F32, shadow, srcs[reference], lane, quad);
                 }
             }
             for (&coord, &src) in coords.iter().zip(&srcs[array..]) {
-                self.op3(Op::Shfl, F32, coord, src, lane, SHFL_BOUND_QUAD);
+                self.op3(Op::Shfl, F32, coord, src, lane, quad);
             }
             for (derivative, op) in derivatives.iter().zip([ACROSS, DOWN]) {
                 for (&coord, src) in coords.iter().zip(derivative) {
-                    self.op3(Op::Shfl, F32, delta, src.value(), lane, SHFL_BOUND_QUAD);
+                    self.op3(Op::Shfl, F32, delta, src.value(), lane, quad);
                     let add = self.op2(Op::Quadop, F32, coord, delta, coord);
                     self.prog[add].sub_op = op;
                     self.prog[add].lanes = 1;
@@ -294,7 +289,7 @@ impl Lowering<'_> {
             };
             let tex = self.prog.clone_insn_forward(insn);
             self.bld.insert(self.prog, tex);
-            if lane != 0 {
+            if l != 0 {
                 if target.is_array() {
                     self.prog.set_src(tex, 0, layer);
                 }
@@ -306,9 +301,9 @@ impl Lowering<'_> {
                 self.prog.set_src(tex, c + array, coord);
             }
             let values: Vec<_> = (0..dsts.len()).map(|d| self.prog[tex].def(d)).collect();
-            if lane != 0 {
+            if l != 0 {
                 for &value in &values {
-                    self.op3(Op::Shfl, F32, value, value, 0, SHFL_BOUND_QUAD);
+                    self.op3(Op::Shfl, F32, value, value, 0, quad);
                 }
             }
             self.op0(Op::Quadpop);
@@ -316,8 +311,8 @@ impl Lowering<'_> {
                 let own = self.ssa();
                 let mov = self.mov(own, value);
                 self.prog[mov].fixed = true;
-                self.prog[mov].lanes = 1 << lane;
-                result[lane as usize] = Some(own);
+                self.prog[mov].lanes = 1 << l;
+                result[l as usize] = Some(own);
             }
         }
         for (dst, lanes) in dsts.into_iter().zip(results) {
