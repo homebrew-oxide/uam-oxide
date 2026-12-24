@@ -1,25 +1,20 @@
 // SPDX-License-Identifier: Zlib
 
-//! Compiles the syntax tree of the original and compares the files and messages.
+//! Compares the files and messages for each shader with the original.
 
 use std::process::ExitCode;
 
-use uam::Compiled;
 use uam_check::Dump;
 
 fn main() -> ExitCode {
     uam_check::main(|dump| {
-        if !dump.has("ast") {
-            return Ok(false);
-        }
-        let state = uam_ast::read(&dump.text("ast")?).map_err(|e| e.to_string())?;
-        check(dump, uam::compile_tree(state))?;
+        check(dump)?;
         Ok(true)
     })
 }
 
-fn check(dump: &Dump, result: Result<Compiled, uam::Error>) -> Result<(), String> {
-    let compiled = match result {
+fn check(dump: &Dump) -> Result<(), String> {
+    let compiled = match uam::compile(&dump.bytes("source.glsl")?, dump.stage) {
         Ok(compiled) => compiled,
         Err(error) => return dump.compare("stderr", &error.to_string()),
     };

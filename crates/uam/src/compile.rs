@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Zlib
 // Copyright (C) 2018-2020 fincs
 
-use std::fmt;
+use std::panic::resume_unwind;
+use std::{fmt, thread};
 
-use uam_ast::State;
 use uam_nv50::ProgInfo;
 use uam_opt::optimize_shader;
 use uam_tgsi::{Params, Program, Shader};
@@ -14,19 +14,30 @@ use crate::dksh;
 /// The original always uses the highest level.
 const OPT_LEVEL: u8 = 3;
 
+/// The deepest trees that the parser accepts need up to 32 MiB, and up to 140 MiB if the compiler
+/// is built without optimization. Pages that are never touched cost nothing.
+const STACK: usize = 256 << 20;
+
 /// Compiles the source of one shader. A NUL ends the source.
 #[doc(alias = "CompileGlsl")]
-pub fn compile(_source: &[u8], _stage: Stage) -> Result<Compiled, Error> {
-    Err(Error {
-        messages: "error: this version cannot compile shaders yet\n".to_owned(),
+pub fn compile(source: &[u8], stage: Stage) -> Result<Compiled, Error> {
+    thread::scope(|scope| {
+        let work = || compile_here(source, stage);
+        match thread::Builder::new()
+            .stack_size(STACK)
+            .spawn_scoped(scope, work)
+        {
+            Ok(thread) => thread.join().unwrap_or_else(|e| resume_unwind(e)),
+            Err(error) => Err(Error {
+                messages: format!("error: could not start a thread: {error}\n"),
+            }),
+        }
     })
 }
 
-/// Compiles a shader that the parser has read.
-#[doc(hidden)]
-pub fn compile_tree(mut state: State) -> Result<Compiled, Error> {
+fn compile_here(source: &[u8], stage: Stage) -> Result<Compiled, Error> {
     let mut messages = String::new();
-    match compile_with(&mut state, &mut messages) {
+    match compile_with(source, stage, &mut messages) {
         Ok(compiled) => Ok(Compiled {
             warnings: messages,
             ..compiled
@@ -39,11 +50,13 @@ pub fn compile_tree(mut state: State) -> Result<Compiled, Error> {
 }
 
 /// `messages` gets the warnings.
-fn compile_with(state: &mut State, messages: &mut String) -> Result<Compiled, String> {
-    let Some(mut shader) = uam_hir::compile(state) else {
+fn compile_with(source: &[u8], stage: Stage, messages: &mut String) -> Result<Compiled, String> {
+    let source = source.split(|&byte| byte == 0).next().unwrap_or_default();
+    let mut state = uam_parse::parse(source, stage);
+    let Some(mut shader) = uam_hir::compile(&mut state) else {
         return Err(format!("Shader failed to compile.\n{}\n", state.info_log));
     };
-    optimize_shader(&mut shader.ir, shader.stage);
+    optimize_shader(&mut shader.ir, stage);
     let mut linked = uam_link::link(shader, &mut |_, _| {})
         .map_err(|log| format!("Shader failed to link.\n{log}\n"))?;
     uam_to_tgsi::lower(&mut linked, &mut |_, _| {});

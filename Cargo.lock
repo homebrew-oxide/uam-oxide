@@ -6,7 +6,6 @@ version = 4
 name = "uam"
 version = "0.1.0"
 dependencies = [
- "uam-ast",
  "uam-check",
  "uam-codegen",
  "uam-emit",
@@ -15,6 +14,7 @@ dependencies = [
  "uam-link",
  "uam-nv50",
  "uam-opt",
+ "uam-parse",
  "uam-tgsi",
  "uam-to-tgsi",
  "uam-types",
