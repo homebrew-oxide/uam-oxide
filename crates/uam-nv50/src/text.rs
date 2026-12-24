@@ -146,7 +146,9 @@ impl Printer<'_> {
         self.join_and_live(id, value);
         self.w.open("defs");
         for def in &value.defs {
-            self.w.atom(format_args!("{}:{}", def.insn, def.index));
+            // -1 stands for a result that the instruction does not have any more.
+            self.w
+                .atom(format_args!("{}:{}", def.insn, def.index as i32));
         }
         self.w.close().close();
     }
@@ -537,7 +539,7 @@ impl Reader {
             let (insn, index) = split(def, ':')?;
             defs.push(DefRef {
                 insn: self.insn_id(insn)?,
-                index: number(index)?,
+                index: number::<i32>(index)? as u32,
             });
         }
         let value = &mut self.prog[id];
