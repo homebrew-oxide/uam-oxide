@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-//! Links the shaders of the original and compares the state behind each step.
+//! Links the shaders of the original and compares the state behind each step that has a dump.
 
 use std::fmt::Write;
 use std::process::ExitCode;
@@ -8,18 +8,6 @@ use std::process::ExitCode;
 use uam_check::Dump;
 use uam_ir::{read, write};
 use uam_link::{Program, Slots, link};
-
-/// Steps that end with passes of another part. The next step starts from the original's text.
-const OTHER_PASSES: &[&str] = &[
-    "link-discard_flow",
-    "link-clip_cull_distance",
-    "link-optimised",
-    "link-ubo_reference",
-    "link-shared_reference",
-    "link-vector_derefs",
-    "linked",
-    "link-add_neg_to_sub",
-];
 
 /// The uniforms and blocks as in the original's text.
 fn describe(program: &Program) -> String {
@@ -117,14 +105,12 @@ fn check(dump: &Dump) -> Result<bool, String> {
     }
     let shader = read(&dump.text("compiled")?, dump.stage).map_err(|e| e.to_string())?;
     let mut result = Ok(());
-    let step = |step: &'static str, program: &mut Program| -> Result<(), String> {
-        if OTHER_PASSES.contains(&step) {
-            let shader = read(&dump.text(step)?, dump.stage).map_err(|e| e.to_string())?;
-            program.ir = shader.ir;
+    let step = |step: &'static str, program: &Program| -> Result<(), String> {
+        if !dump.has(step) {
             return Ok(());
         }
         dump.compare(step, &write(&program.ir, None))?;
-        if step == "link-uniforms" {
+        if step == "link-uniforms" && dump.has("link-program") {
             let theirs = reduce(&dump.text("link-program")?);
             let ours = describe(program);
             for (theirs, ours) in theirs.lines().zip(ours.lines()) {

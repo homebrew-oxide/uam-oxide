@@ -7,9 +7,8 @@ use std::fmt::Write;
 use std::process::ExitCode;
 
 use uam_check::Dump;
-use uam_ir::{Ir, StageInfo};
+use uam_ir::StageInfo;
 use uam_link::Program;
-use uam_opt::lower_shared_reference;
 use uam_to_tgsi::Error;
 
 fn main() -> ExitCode {
@@ -58,24 +57,9 @@ fn check(dump: &Dump) -> Result<bool, String> {
     Ok(true)
 }
 
-fn read(dump: &Dump, name: &str) -> Result<Ir, String> {
-    let shader = uam_ir::read(&dump.text(name)?, dump.stage);
-    Ok(shader.map_err(|e| e.to_string())?.ir)
-}
-
-/// Links the shader, but takes the IR of the original where the linker leaves out a pass.
 fn link(dump: &Dump) -> Result<Program, String> {
     let shader = uam_ir::read(&dump.text("compiled")?, dump.stage).map_err(|e| e.to_string())?;
-    let mut result = Ok(());
-    let program = uam_link::link(shader, &mut |step, program| {
-        if ["link-optimised", "linked", "linked-dead"].contains(&step) && result.is_ok() {
-            result = read(dump, step).map(|ir| program.ir = ir);
-        }
-        if step == "link-optimised" {
-            program.shared_size = lower_shared_reference(&mut program.ir.clone());
-        }
-    });
-    result.and(program)
+    uam_link::link(shader, &mut |_, _| {})
 }
 
 /// Compares the IR behind each pass that the original has written down.

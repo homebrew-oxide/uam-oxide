@@ -80,6 +80,7 @@ version = "0.1.0"
 dependencies = [
  "uam-check",
  "uam-ir",
+ "uam-opt",
  "uam-types",
 ]
 

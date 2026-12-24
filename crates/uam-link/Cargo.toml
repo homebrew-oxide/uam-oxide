@@ -8,6 +8,7 @@ repository.workspace = true
 
 [dependencies]
 uam-ir.workspace = true
+uam-opt.workspace = true
 uam-types.workspace = true
 
 [dev-dependencies]

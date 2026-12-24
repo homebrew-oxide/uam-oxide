@@ -29,6 +29,11 @@ mod usage;
 mod varyings;
 
 use uam_ir::{Declared, Inst, Ir, Shader, SigId, Uses, VarId, VarMode};
+use uam_opt::{
+    add_neg_to_sub, do_common_optimization, do_vec_index_to_swizzle, lower_clip_cull_distance,
+    lower_const_arrays_to_uniforms, lower_discard_flow, lower_shared_reference,
+    lower_ubo_reference, lower_vector_derefs, optimize_swizzles, propagate_invariance,
+};
 use uam_types::context::MAX_PATCH_VERTICES;
 use uam_types::slots::varying_slot::VAR0;
 use uam_types::{DepthLayout, Stage};
@@ -40,12 +45,11 @@ pub use slots::Slots;
 
 /// Links a shader, or returns the messages.
 ///
-/// `observe` is called behind each step with the name of the step. The passes that only make the
-/// shader shorter or simpler are not called yet.
+/// `observe` gets the program behind each step with the name of the step, to look at it.
 #[doc(alias = "link_shaders")]
 pub fn link(
     shader: Shader,
-    observe: &mut dyn FnMut(&'static str, &mut Program),
+    observe: &mut dyn FnMut(&'static str, &Program),
 ) -> Result<Program, String> {
     let mut log = Log::default();
     let program = link_steps(shader, &mut log, observe);
@@ -55,11 +59,11 @@ pub fn link(
 fn link_steps(
     shader: Shader,
     log: &mut Log,
-    observe: &mut dyn FnMut(&'static str, &mut Program),
+    observe: &mut dyn FnMut(&'static str, &Program),
 ) -> Option<Program> {
     let strides = shader.transform_feedback_buffer_stride;
     let mut program = intrastage::link(shader, log)?;
-    observe("intrastage", &mut program);
+    observe("intrastage", &program);
     let stage = program.stage;
     let is_old = program.version < if program.is_es { 300 } else { 130 };
 
@@ -74,18 +78,25 @@ fn link_steps(
     log.check()?;
 
     named_blocks::lower(&mut program.ir);
-    observe("link-named_interface_blocks", &mut program);
+    observe("link-named_interface_blocks", &program);
     if stage == Stage::Fragment && !is_old {
-        observe("link-discard_flow", &mut program);
+        lower_discard_flow(&mut program.ir);
+        observe("link-discard_flow", &program);
     }
     keep_declared(&mut program);
-    observe("link-clip_cull_distance", &mut program);
+    lower_clip_cull_distance(&mut program.ir);
+    observe("link-clip_cull_distance", &program);
     tess_level::lower(&mut program.ir, stage);
-    observe("link-tess_level", &mut program);
+    observe("link-tess_level", &program);
     if stage == Stage::Vertex && program.is_es {
         attributes::assign_locations(&mut program, log, false)?;
     }
-    observe("link-optimised", &mut program);
+    optimize(&mut program.ir, stage);
+    if lower_const_arrays_to_uniforms(&mut program.ir, stage) {
+        optimize(&mut program.ir, stage);
+    }
+    propagate_invariance(&mut program.ir);
+    observe("link-optimised", &program);
 
     if is_old {
         limits::check_sampler_indexes(&program, log);
@@ -95,7 +106,7 @@ fn link_steps(
     clear_locations(&mut program);
     attributes::assign_locations(&mut program, log, true)?;
     varyings::link(&mut program, strides, log)?;
-    observe("link-varyings", &mut program);
+    observe("link-varyings", &program);
 
     let (counts, subroutines) = uniforms::link(&mut program, locations, log)?;
     if !has_subroutines {
@@ -105,13 +116,33 @@ fn link_steps(
     subroutines::check_locations(&program, &subroutines, log);
     limits::check_images(&program, &counts, log);
     log.check()?;
-    observe("link-uniforms", &mut program);
+    observe("link-uniforms", &program);
 
-    observe("linked", &mut program);
-    observe("link-add_neg_to_sub", &mut program);
+    lower_ubo_reference(
+        &mut program.ir,
+        &program.uniform_blocks,
+        &program.storage_blocks,
+    );
+    observe("link-ubo_reference", &program);
+    if stage == Stage::Compute {
+        program.shared_size = lower_shared_reference(&mut program.ir);
+    }
+    observe("link-shared_reference", &program);
+    lower_vector_derefs(&mut program.ir, stage);
+    observe("link-vector_derefs", &program);
+    do_vec_index_to_swizzle(&mut program.ir);
+    observe("link-vec_index_to_swizzle", &program);
+    optimize_swizzles(&mut program.ir);
+    observe("linked", &program);
+    add_neg_to_sub(&mut program.ir);
+    observe("link-add_neg_to_sub", &program);
     remove_unused_variables(&mut program.ir);
-    observe("linked-dead", &mut program);
+    observe("linked-dead", &program);
     Some(program)
+}
+
+fn optimize(ir: &mut Ir, stage: Stage) {
+    while do_common_optimization(ir, true, false, stage) {}
 }
 
 /// Declared inputs and outputs stay, because the other stage may count on them.

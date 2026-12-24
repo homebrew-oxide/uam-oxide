@@ -5,7 +5,7 @@ use std::fmt;
 
 use uam_ast::State;
 use uam_nv50::ProgInfo;
-use uam_opt::*;
+use uam_opt::optimize_shader;
 use uam_tgsi::{Params, Program, Shader};
 use uam_types::Stage;
 
@@ -44,7 +44,7 @@ fn compile_with(state: &mut State, messages: &mut String) -> Result<Compiled, St
         return Err(format!("Shader failed to compile.\n{}\n", state.info_log));
     };
     optimize_shader(&mut shader.ir, shader.stage);
-    let mut linked = uam_link::link(shader, &mut link_passes)
+    let mut linked = uam_link::link(shader, &mut |_, _| {})
         .map_err(|log| format!("Shader failed to link.\n{log}\n"))?;
     uam_to_tgsi::lower(&mut linked, &mut |_, _| {});
     let translation = uam_to_tgsi::translate(&linked).map_err(|e| e.to_string())?;
@@ -63,34 +63,6 @@ fn compile_with(state: &mut State, messages: &mut String) -> Result<Compiled, St
                       precision has been applied\n";
     }
     Ok(Compiled::new(shader, info, code))
-}
-
-/// The passes between the steps of the linker.
-fn link_passes(step: &str, program: &mut uam_link::Program) {
-    let stage = program.stage;
-    let ir = &mut program.ir;
-    match step {
-        "link-discard_flow" => lower_discard_flow(ir),
-        "link-clip_cull_distance" => _ = lower_clip_cull_distance(ir),
-        "link-optimised" => {
-            while do_common_optimization(ir, true, false, stage) {}
-            if lower_const_arrays_to_uniforms(ir, stage) {
-                while do_common_optimization(ir, true, false, stage) {}
-            }
-            propagate_invariance(ir);
-        }
-        "linked" => {
-            lower_ubo_reference(ir, &program.uniform_blocks, &program.storage_blocks);
-            if stage == Stage::Compute {
-                program.shared_size = lower_shared_reference(ir);
-            }
-            lower_vector_derefs(ir, stage);
-            do_vec_index_to_swizzle(ir);
-            optimize_swizzles(ir);
-        }
-        "link-add_neg_to_sub" => add_neg_to_sub(ir),
-        _ => {}
-    }
 }
 
 /// The error is the number that the original prints.
