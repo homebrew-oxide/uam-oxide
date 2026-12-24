@@ -97,7 +97,24 @@ impl Visitor<'_> {
                     ..simple(File::Output, decl.location as i32)
                 };
                 self.code.outputs.push(decl);
-                Ok(storage)
+                if !var.data.fb_fetch_output {
+                    return Ok(storage);
+                }
+                let Storage {
+                    file,
+                    index,
+                    component,
+                    array_id,
+                } = storage;
+                let output = Src::with_type(file, index, var.ty, component, array_id);
+                let temp = self.temporary(var.ty)?;
+                self.emit(Opcode::Fbfetch, Dst::from(temp.clone()), [output])?;
+                Ok(Storage {
+                    file: temp.file,
+                    index: temp.index,
+                    component,
+                    array_id: temp.array_id,
+                })
             }
             VarMode::Auto | VarMode::Temporary => {
                 let src = self.temporary(var.ty)?;
