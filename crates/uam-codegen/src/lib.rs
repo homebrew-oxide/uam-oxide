@@ -12,6 +12,7 @@
 mod build;
 mod convert;
 mod lower;
+mod opt;
 mod scan;
 mod ssa;
 mod tables;
@@ -20,6 +21,7 @@ use std::fmt;
 
 pub use convert::from_tgsi;
 pub use lower::legalize_pre_ssa;
+pub use opt::{SSA_STEPS, Step, optimize_ssa};
 pub use ssa::convert_to_ssa;
 use uam_tgsi::Opcode;
 
