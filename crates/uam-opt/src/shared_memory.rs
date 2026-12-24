@@ -7,8 +7,7 @@ use uam_ir::{Assign, Call, Inst, Intrinsic, Ir, NodeId, Rvalue, VarId, VarMode};
 use uam_types::{Packing, Type};
 
 use crate::buffer_access::{
-    Access, Accesses, Memory, Place, align, atomic_call, intrinsic, is_generic_atomic,
-    load_temporaries,
+    Access, Accesses, Memory, Place, align, atomic_call, intrinsic, is_generic_atomic, temporaries,
 };
 
 /// Replaces reads and writes of variables that all invocations of a compute shader share by loads
@@ -68,7 +67,7 @@ impl SharedReferences {
             return;
         };
         let ty = store.lhs.ty();
-        let (value, base) = load_temporaries(&mut Emitter::before(ir, node), ty, place.offset);
+        let (value, base) = temporaries(&mut Emitter::before(ir, node), ty, place.offset);
         store.lhs = value.into();
         let mut insert = |ir: &mut Ir, part: Access| {
             let parameters = [
@@ -145,7 +144,7 @@ impl VisitorMut for SharedReferences {
             return;
         };
         let mut to = Emitter::before(ir, at.node);
-        let (loaded, base) = load_temporaries(&mut to, value.ty(), place.offset);
+        let (loaded, base) = temporaries(&mut to, value.ty(), place.offset);
         let mut insert = |ir: &mut Ir, part: Access| {
             let mut to = Emitter::before(ir, at.node);
             let value = load(&mut to, part.ty, part.offset);

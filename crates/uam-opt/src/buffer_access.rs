@@ -369,9 +369,8 @@ pub(crate) fn atomic_call(ir: &mut Ir, call: &Call, memory: &Memory, place: Vec<
     })
 }
 
-/// Loads something with `accesses` to a new temporary. Returns the temporary, its offset and where
-/// to go on.
-pub(crate) fn load_temporaries(to: &mut Emitter<'_>, ty: Type, offset: Rvalue) -> (Deref, Deref) {
+/// A new temporary for a value and one that has the offset of the value.
+pub(crate) fn temporaries(to: &mut Emitter<'_>, ty: Type, offset: Rvalue) -> (Deref, Deref) {
     let value = to.temp(ty);
     let base = to.temp(Type::UINT);
     to.set(base, offset);

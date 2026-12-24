@@ -10,7 +10,7 @@ use uam_types::{Packing, Type};
 
 use crate::buffer_access::{
     Access, Accesses, Memory, Place, array_stride, assign, atomic_call, intrinsic,
-    is_generic_atomic, is_row_major, load_temporaries,
+    is_generic_atomic, is_row_major, temporaries,
 };
 
 /// Replaces reads and writes of variables in blocks by loads and stores with an offset.
@@ -229,7 +229,7 @@ impl BlockReferences<'_> {
             access,
         } = self.locate(ir, var, &store.lhs);
         let ty = store.lhs.ty();
-        let (value, base) = load_temporaries(&mut Emitter::before(ir, node), ty, place.offset);
+        let (value, base) = temporaries(&mut Emitter::before(ir, node), ty, place.offset);
         store.lhs = value.into();
         let mut insert = |ir: &mut Ir, part: Access| {
             let (value, mask) = match part.channel {
@@ -335,7 +335,7 @@ impl VisitorMut for BlockReferences<'_> {
             access,
         } = self.locate(ir, var, value);
         let mut to = Emitter::before(ir, at.node);
-        let (loaded, base) = load_temporaries(&mut to, value.ty(), place.offset);
+        let (loaded, base) = temporaries(&mut to, value.ty(), place.offset);
         let mut insert = |ir: &mut Ir, part: Access| {
             let block = ir.copy_value(&block);
             let mut to = Emitter::before(ir, at.node);
