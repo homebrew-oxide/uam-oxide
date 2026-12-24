@@ -147,6 +147,7 @@ errors/hir/arrays_110.frag 12c99faee0c31b3f
 errors/hir/atomic_offsets.frag edf152a55d825216
 errors/hir/block_arrays.frag d3255e8e6b595722
 errors/hir/block_arrays.vert 3b81562f39614630
+errors/hir/block_qualifiers.frag c1edf27b9f9c3332
 errors/hir/bound_input.frag 8f0e5dbbf44739f7
 errors/hir/branch_scope.frag 2090b0741570d953
 errors/hir/call_arguments_430.frag 93978ba6f03ec80a

@@ -106,6 +106,10 @@ pub(crate) fn convert_component(ir: &Ir, value: Rvalue, desired: Type) -> Rvalue
 
 /// The constant that a value has, or the value itself.
 pub(crate) fn fold(ir: &Ir, value: Rvalue) -> Rvalue {
+    // Each level of a nested initializer comes here, copies of the inner ones would add up.
+    if matches!(value, Rvalue::Constant(_)) {
+        return value;
+    }
     value.evaluate(ir).map_or(value, Rvalue::from)
 }
 

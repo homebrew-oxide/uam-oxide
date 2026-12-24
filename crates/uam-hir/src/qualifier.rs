@@ -19,7 +19,8 @@ const GL_R32F: u32 = 0x822e;
 const GL_R32I: u32 = 0x8235;
 const GL_R32UI: u32 = 0x8236;
 
-/// The words for the qualifiers in the messages about those that do not fit, in their order.
+/// The words for the qualifiers in the messages about those that do not fit, in their order. The
+/// message of the original has no room for the ones behind `bindless_image`.
 #[doc(alias = "validate_flags")]
 const FLAG_WORDS: &[(Flags, &str)] = &[
     (Flags::INVARIANT, "invariant"),
@@ -81,20 +82,6 @@ const FLAG_WORDS: &[(Flags, &str)] = &[
     (Flags::INNER_COVERAGE, "inner_coverage"),
     (Flags::BINDLESS_SAMPLER, "bindless_sampler"),
     (Flags::BINDLESS_IMAGE, "bindless_image"),
-    (Flags::BOUND_SAMPLER, "bound_sampler"),
-    (Flags::BOUND_IMAGE, "bound_image"),
-    (Flags::POST_DEPTH_COVERAGE, "post_depth_coverage"),
-    (Flags::PIXEL_INTERLOCK_ORDERED, "pixel_interlock_ordered"),
-    (
-        Flags::PIXEL_INTERLOCK_UNORDERED,
-        "pixel_interlock_unordered",
-    ),
-    (Flags::SAMPLE_INTERLOCK_ORDERED, "sample_interlock_ordered"),
-    (
-        Flags::SAMPLE_INTERLOCK_UNORDERED,
-        "sample_interlock_unordered",
-    ),
-    (Flags::NON_COHERENT, "noncoherent"),
 ];
 
 fn interpolation_name(mode: InterpMode) -> &'static str {
