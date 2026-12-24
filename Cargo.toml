@@ -18,6 +18,7 @@ uam-ir = { path = "crates/uam-ir" }
 uam-link = { path = "crates/uam-link" }
 uam-nv50 = { path = "crates/uam-nv50" }
 uam-opt = { path = "crates/uam-opt" }
+uam-parse = { path = "crates/uam-parse" }
 uam-tgsi = { path = "crates/uam-tgsi" }
 uam-to-tgsi = { path = "crates/uam-to-tgsi" }
 uam-types = { path = "crates/uam-types" }

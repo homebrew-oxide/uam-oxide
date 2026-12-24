@@ -1,0 +1,11 @@
+//: 0:8(12): error: Indirect access on unsized array is limited to the last member of SSBO.
+#version 460
+layout(local_size_x = 1) in;
+layout(binding = 0) buffer Storage { float first[]; float last[]; };
+layout(binding = 1) buffer Named { float first[]; int i; float last[]; } named;
+void main() {
+    int i = int(gl_LocalInvocationID.x);
+    last[i] = first[i];
+    named.last[i] = named.first[i];
+    named.i = named.first.length() + first.length();
+}

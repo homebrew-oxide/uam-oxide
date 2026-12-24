@@ -64,6 +64,7 @@ dependencies = [
  "uam-ast",
  "uam-check",
  "uam-ir",
+ "uam-parse",
  "uam-types",
 ]
 
