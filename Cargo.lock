@@ -31,6 +31,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uam-emit"
+version = "0.1.0"
+dependencies = [
+ "uam-check",
+ "uam-nv50",
+ "uam-types",
+]
+
+[[package]]
 name = "uam-hir"
 version = "0.1.0"
 dependencies = [

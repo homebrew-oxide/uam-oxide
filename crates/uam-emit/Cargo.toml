@@ -1,0 +1,17 @@
+[package]
+name = "uam-emit"
+description = "Register allocation and machine code of GM20B for uam-oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+uam-nv50.workspace = true
+
+[dev-dependencies]
+uam-check.workspace = true
+uam-types.workspace = true
+
+[lints]
+workspace = true
