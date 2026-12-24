@@ -100,6 +100,9 @@ The files, messages and exit codes match those of uam 1.1.0 byte for byte, with 
 | `--version` | Also names the version of uam-oxide |
 | Shaders that crash the original | They compile, or end with an error message. An example is an array of storage blocks with a dynamic index if none has binding 0 |
 | `min`, `max` and `clamp` of 64-bit integers with constants | The code is right. The original can lose a bound, so that `clamp(x, 3L, 5L)` always gives 5 |
+| Arrays with a dynamic index and more than about 32,768 elements | An error message. The original compiles them to wrong code |
+| Shaders that become very large, by calls of functions, unrolled loops or copies of arrays | An error message before the memory is full. The original can need many gigabytes or crash |
+| A constant index far outside of an array of inputs or outputs | The first input or output, or an error message. The original uses memory that belongs to something else |
 | Loops or `switch` nested deeper than about 20 levels | They compile. The time that the original needs doubles with each level |
 | Some shaders with branches | The result is always the same. The original reads memory that it has not set, so one delay in the code can change from run to run |
 
